@@ -6,8 +6,9 @@ import { ArrowRight, ChevronDown, MapPinned, Menu, X } from "lucide-react";
 import { slugifyKelurahan, wilayahBitung } from "@/lib/kelurahan";
 
 const links = [
-  { href: "/#tentang", label: "Tentang SIMPATI" },
-  { href: "/#informasi", label: "Informasi Survei" },
+  { href: "/#tentang", label: "Tentang" },
+  { href: "/#inovasi", label: "Inovasi" },
+  { href: "/#platform", label: "Platform Digital" },
   { href: "/#alur", label: "Alur Kegiatan" },
   { href: "/#statistik", label: "Statistik" },
 ];
@@ -20,7 +21,7 @@ export default function PublicNavbar() {
       <div className="container public-header-inner">
         <Link href="/" className="brand" aria-label="SIMPATI - Beranda" onClick={() => setOpen(false)}>
           <span className="brandmark"><MapPinned size={21} strokeWidth={2.2} /></span>
-          <span className="brand-copy"><strong>SIMPATI</strong><small>Sinergi Masyarakat untuk <br />Pemetaan Partisipatif Kota Bitung</small></span>
+          <span className="brand-copy"><strong>SIMPATI BITUNG</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif</small></span>
         </Link>
         <nav className="desktop-nav" aria-label="Navigasi utama">
           {links.map((link) => <Link href={link.href} key={link.href}>{link.label}</Link>)}
