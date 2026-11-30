@@ -168,6 +168,14 @@ export default function AdminPage() {
         </div>
         <div className="sidebar-caption">MENU UTAMA</div>
         <nav className="sidebar-nav" aria-label="Navigasi administrator">
+          <Link
+  href="/admin/bidang-belum-dipetakan"
+  className="side-link"
+  onClick={() => setMenuOpen(false)}
+>
+  <MapPinned size={18} />
+  <span>Kelola Bidang Tanah</span>
+</Link>
           <a href="#dashboard" className="side-link active" onClick={() => setMenuOpen(false)}><LayoutDashboard size={18} /><span>Dashboard</span></a>
           <a href="#data" className="side-link" onClick={() => setMenuOpen(false)}><ClipboardList size={18} /><span>Data Survei</span><span className="side-count">{rows.length}</span></a>
           <a href="#statistik-admin" className="side-link" onClick={() => setMenuOpen(false)}><BarChart3 size={18} /><span>Statistik</span></a>
