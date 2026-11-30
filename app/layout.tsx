@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SIMPATI | Survei dan Pemetaan Bidang Tanah",
+  title: "SIMPATI | Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung",
   description:
     "SIMPATI merupakan portal informasi dan pendataan survei serta pemetaan bidang tanah.",
 };
