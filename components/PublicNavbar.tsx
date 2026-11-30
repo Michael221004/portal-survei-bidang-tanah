@@ -20,7 +20,7 @@ export default function PublicNavbar() {
       <div className="container public-header-inner">
         <Link href="/" className="brand" aria-label="SIMPATI - Beranda" onClick={() => setOpen(false)}>
           <span className="brandmark"><MapPinned size={21} strokeWidth={2.2} /></span>
-          <span className="brand-copy"><strong>SIMPATI</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung</small></span>
+          <span className="brand-copy"><strong>SIMPATI</strong><small>Sinergi Masyarakat untuk <br />Pemetaan Partisipatif Kota Bitung</small></span>
         </Link>
         <nav className="desktop-nav" aria-label="Navigasi utama">
           {links.map((link) => <Link href={link.href} key={link.href}>{link.label}</Link>)}
