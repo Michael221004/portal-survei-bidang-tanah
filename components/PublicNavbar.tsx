@@ -9,8 +9,8 @@ const links = [
   { href: "/#tentang", label: "Tentang" },
   { href: "/#inovasi", label: "Inovasi" },
   { href: "/#platform", label: "Platform Digital" },
-  { href: "/#alur", label: "Alur Kegiatan" },
-  { href: "/#statistik", label: "Statistik" },
+  { href: "/#alur", label: "Tahapan" },
+  { href: "/#manfaat", label: "Manfaat" },
 ];
 
 export default function PublicNavbar() {
@@ -21,7 +21,7 @@ export default function PublicNavbar() {
       <div className="container public-header-inner">
         <Link href="/" className="brand" aria-label="SIMPATI - Beranda" onClick={() => setOpen(false)}>
           <span className="brandmark"><MapPinned size={21} strokeWidth={2.2} /></span>
-          <span className="brand-copy"><strong>SIMPATI BITUNG</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif</small></span>
+          <span className="brand-copy"><strong>SIMPATI BITUNG</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung</small></span>
         </Link>
         <nav className="desktop-nav" aria-label="Navigasi utama">
           {links.map((link) => <Link href={link.href} key={link.href}>{link.label}</Link>)}
@@ -39,7 +39,7 @@ export default function PublicNavbar() {
           </div>
         </nav>
         <div className="header-actions">
-          <Link className="btn small header-cta" href="/form">Isi Formulir <ArrowRight size={15} /></Link>
+          <Link className="btn small header-cta" href="/form">Formulir <ArrowRight size={15} /></Link>
           <button type="button" className="mobile-menu-toggle" aria-label={open ? "Tutup menu" : "Buka menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
       </div>

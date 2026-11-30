@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "SIMPATI | Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung",
   description:
-    "SIMPATI BITUNG adalah inovasi tata kelola percepatan peningkatan kualitas data pertanahan KW 4, KW 5, dan KW 6 melalui platform digital serta pemetaan partisipatif di Kota Bitung.",
+    "SIMPATI merupakan portal informasi dan pendataan survei serta pemetaan bidang tanah.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
