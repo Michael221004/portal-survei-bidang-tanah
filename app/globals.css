@@ -416,3 +416,53 @@ tbody tr:hover { background: #fbfcfe; }
 /* Tambahkan seluruh CSS ini di bagian paling bawah app/globals.css */
 .land-nav-wrap{position:relative;display:flex;align-items:center}.land-nav-trigger{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}.land-dropdown{position:absolute;z-index:1000;top:calc(100% + 14px);right:0;width:min(620px,90vw);max-height:70vh;overflow-y:auto;padding:16px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#173b68;box-shadow:0 18px 45px rgba(15,35,65,.16)}.land-dropdown-heading{display:block;padding:4px 6px 12px;border-bottom:1px solid #e8edf4;margin-bottom:8px}.land-dropdown-group{padding:10px 6px;border-bottom:1px solid #eef2f7}.land-dropdown-group>b{display:block;margin-bottom:8px;color:#2563eb;font-size:13px}.land-dropdown-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}.land-dropdown-links a,.mobile-land-group a{color:#334155;text-decoration:none;font-size:13px;padding:6px;border-radius:6px}.land-dropdown-links a:hover,.mobile-land-group a:hover{background:#eff6ff;color:#1d4ed8}.mobile-land-details,.mobile-land-group{padding:8px 0}.mobile-land-details summary,.mobile-land-group summary{cursor:pointer;font-weight:700;color:#173b68;padding:8px 0}.mobile-land-group{padding-left:12px}.mobile-land-group a{display:block;padding-left:16px}.unmapped-page{min-height:75vh;padding:42px 0 64px;background:#f4f7fb}.unmapped-container{width:min(1100px,calc(100% - 32px));margin:0 auto}.unmapped-back{display:inline-flex;align-items:center;gap:8px;color:#2563eb;text-decoration:none;font-weight:600;margin-bottom:26px}.unmapped-title-row{display:flex;align-items:center;gap:16px;margin-bottom:26px}.unmapped-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:#e7efff;color:#2563eb;flex:0 0 auto}.unmapped-kicker{color:#2563eb;font-size:12px;font-weight:800;letter-spacing:.12em}.unmapped-title-row h1{color:#173b68;font-size:clamp(27px,4vw,38px);margin:4px 0}.unmapped-title-row p{color:#64748b;margin:0}.unmapped-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:24px;box-shadow:0 8px 28px rgba(15,35,65,.05)}.unmapped-card-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.unmapped-card-head h2{color:#173b68;font-size:21px;margin:0 0 6px}.unmapped-card-head p,.unmapped-note{color:#64748b;font-size:14px;margin:0}.unmapped-count{min-width:110px;text-align:center;background:#eff6ff;border-radius:12px;padding:10px 14px;color:#1d4ed8}.unmapped-count strong,.unmapped-count span{display:block}.unmapped-count strong{font-size:24px}.unmapped-count span{font-size:11px}.unmapped-search{display:flex;align-items:center;gap:10px;max-width:540px;padding:0 14px;min-height:46px;border:1px solid #dbe3ee;border-radius:10px;color:#64748b;margin-bottom:18px}.unmapped-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#173b68;font:inherit}.unmapped-table-wrap{width:100%;overflow-x:auto;border:1px solid #e2e8f0;border-radius:10px}.unmapped-table{width:100%;min-width:600px;border-collapse:collapse;text-align:left}.unmapped-table th{background:#173b68;color:#fff;font-size:13px;padding:14px 16px;white-space:nowrap}.unmapped-table td{color:#334155;padding:14px 16px;border-top:1px solid #e8edf4;font-size:14px}.unmapped-table tbody tr:nth-child(even){background:#f8fafc}.unmapped-alert{padding:13px 15px;border-radius:9px;background:#fff1f2;color:#be123c;margin-bottom:16px}.unmapped-empty{min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;color:#64748b;padding:20px;border:1px dashed #cbd5e1;border-radius:10px}.unmapped-note{margin-top:16px}@media(max-width:900px){.land-nav-wrap{display:none}}@media(max-width:640px){.unmapped-page{padding:26px 0 42px}.unmapped-container{width:min(calc(100% - 24px),1100px)}.unmapped-card{padding:17px 13px;border-radius:14px}.unmapped-card-head{align-items:flex-start;flex-direction:column}.unmapped-count{display:flex;align-items:center;gap:8px;text-align:left}.unmapped-count strong,.unmapped-count span{display:inline}.unmapped-count strong{font-size:18px}.unmapped-title-row{align-items:flex-start}.unmapped-icon{width:48px;height:48px}}
 
+/* Admin: pengelolaan bidang tanah belum dipetakan */
+.parcel-admin-page { min-height: 100vh; padding: 34px 0 64px; background: #f4f7fb; }
+.parcel-admin-container { width: min(1180px, calc(100% - 36px)); margin: 0 auto; }
+.parcel-admin-back { display: inline-flex; align-items: center; gap: 8px; color: #315d9d; font-size: 13px; font-weight: 700; margin-bottom: 22px; }
+.parcel-admin-heading, .parcel-admin-card-title { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.parcel-admin-heading { margin-bottom: 24px; }
+.parcel-admin-heading h1 { margin: 8px 0; color: #102c4c; font: 800 clamp(27px,4vw,36px)/1.15 'Manrope',sans-serif; }
+.parcel-admin-heading p, .parcel-admin-card-title p { margin: 0; color: #718096; font-size: 13px; line-height: 1.7; }
+.parcel-admin-kicker { color: #2563eb; font-size: 10px; font-weight: 800; letter-spacing: .1em; }
+.parcel-admin-card { margin: 18px 0; padding: 23px; border: 1px solid #e5eaf1; border-radius: 17px; background: white; box-shadow: 0 10px 30px rgba(28,54,86,.045); }
+.parcel-admin-card-title { margin-bottom: 19px; }
+.parcel-admin-card-title h2 { margin: 0 0 5px; color: #173b68; font: 700 17px 'Manrope',sans-serif; }
+.parcel-admin-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.parcel-admin-form > label:not(.parcel-admin-check) { display: flex; flex-direction: column; gap: 7px; color: #344b65; font-size: 12px; font-weight: 700; }
+.parcel-admin-form input:not([type=checkbox]), .parcel-admin-form select, .parcel-admin-toolbar select { width: 100%; min-height: 43px; padding: 10px 12px; border: 1px solid #dce4ee; border-radius: 9px; background: white; color: #263d56; font-size: 13px; }
+.parcel-admin-form .wide { grid-column: 1/-1; }
+.parcel-admin-check { display: flex; align-items: center; gap: 9px; color: #52657d; font-size: 13px; }
+.parcel-admin-form-actions { display: flex; justify-content: flex-end; }
+.parcel-import-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.parcel-admin-help, .parcel-admin-privacy { color: #78889c; font-size: 11px; line-height: 1.7; }
+.parcel-admin-help { margin: 14px 0 0; }
+.parcel-admin-privacy { margin: 18px 0; }
+.parcel-admin-alert { margin: 12px 0; padding: 12px 14px; border-radius: 10px; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.parcel-admin-alert.error { border: 1px solid #f5caca; background: #fff1f1; color: #a83232; }
+.parcel-admin-alert.success { border: 1px solid #c8eadb; background: #effaf4; color: #176b4d; }
+.parcel-admin-total { padding: 7px 10px; border-radius: 8px; background: #edf4ff; color: #285eae; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.parcel-admin-toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
+.parcel-admin-search { display: flex; align-items: center; gap: 9px; flex: 1; min-height: 43px; padding: 0 12px; border: 1px solid #dce4ee; border-radius: 9px; color: #8190a2; }
+.parcel-admin-search input { width: 100%; border: 0; outline: 0; color: #263d56; font-size: 13px; }
+.parcel-admin-table-wrap { overflow-x: auto; }
+.parcel-admin-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.parcel-admin-table th { padding: 12px 10px; background: #f5f8fc; color: #61738a; font-size: 10px; letter-spacing: .04em; white-space: nowrap; }
+.parcel-admin-table td { padding: 13px 10px; border-bottom: 1px solid #edf0f5; color: #41566f; vertical-align: middle; }
+.parcel-admin-table td small { display: block; margin-top: 4px; color: #8491a2; }
+.parcel-status { display: inline-block; padding: 5px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.parcel-status.unmapped { background: #fff6e7; color: #9a681b; }
+.parcel-status.mapped { background: #e9f8f1; color: #147b5b; }
+.parcel-row-actions { display: flex; gap: 5px; }
+.parcel-row-actions button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #e1e7ef; border-radius: 7px; background: white; color: #315d9d; }
+.parcel-row-actions button.danger { color: #bd3d3d; }
+.parcel-admin-empty { display: flex; justify-content: center; align-items: center; gap: 9px; min-height: 110px; color: #8290a2; font-size: 13px; }
+@media(max-width:700px) {
+  .parcel-admin-page { padding-top: 22px; }
+  .parcel-admin-heading, .parcel-admin-card-title { align-items: flex-start; }
+  .parcel-admin-card { padding: 17px; }
+  .parcel-admin-form { grid-template-columns: 1fr; }
+  .parcel-admin-form .wide { grid-column: auto; }
+  .parcel-admin-toolbar { flex-direction: column; }
+  .parcel-admin-toolbar select { max-width: none; }
+}
