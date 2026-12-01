@@ -237,9 +237,7 @@ export default function AdminPage() {
       <main className="admin-login-page">
         <div className="loginbox">
           <div className="login-brand">
-            <span className="brandmark">
-              <MapPinned size={21} />
-            </span>
+            <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" /></span>
             <strong>SIMPATI</strong>
           </div>
 
@@ -258,9 +256,7 @@ export default function AdminPage() {
       <main className="admin-login-page">
         <div className="loginbox">
           <Link href="/" className="login-brand">
-            <span className="brandmark">
-              <MapPinned size={21} />
-            </span>
+            <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" /></span>
             <strong>SIMPATI</strong>
           </Link>
 
@@ -330,9 +326,7 @@ export default function AdminPage() {
       <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="sidebar-brand-row">
           <Link href="/" className="sidebar-brand">
-            <span className="brandmark">
-              <MapPinned size={20} />
-            </span>
+            <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" /></span>
             <span>
               <strong>SIMPATI</strong>
               <small>ADMINISTRATOR</small>

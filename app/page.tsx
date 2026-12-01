@@ -110,17 +110,34 @@ export default async function Home() {
         </section>
 
         <section className="intro-band" id="tentang">
-          <div className="container intro-grid">
-            <div className="section-index"><span>LATAR BELAKANG</span><b>01</b></div>
-            <div className="intro-content">
-              <h2>Menyatukan data tekstual dan data spasial.</h2>
-              <p>Masih terdapat bidang tanah bersertipikat yang belum memiliki representasi spasial yang valid dalam peta pertanahan digital. Kondisi ini berkaitan dengan kualitas data KW 4, 5, dan 6, antara lain akibat dokumen pendaftaran lama, keterbatasan koordinat, serta belum optimalnya integrasi data analog ke sistem digital.</p>
-              <p>SIMPATI BITUNG mendorong keterlibatan pemegang hak dan perangkat kelurahan untuk membantu menunjukkan letak serta batas bidang tanah, sehingga proses pemutakhiran data dapat dilakukan secara lebih terarah.</p>
+          <div className="container">
+            <div className="intro-section-heading">
+              <div>
+                <span className="section-overline">LATAR BELAKANG DAN ARAH PERUBAHAN</span>
+                <h2>Menghubungkan tiga bagian kerja yang saling menguatkan.</h2>
+              </div>
+              <p>
+                SIMPATI BITUNG mendorong pergeseran dari proses yang internal-sentris
+                menuju pemutakhiran data pertanahan yang kolaboratif, berbasis data,
+                dan melibatkan masyarakat serta perangkat kelurahan.
+              </p>
             </div>
-            <div className="intro-aside">
-              <span className="aside-label">ARAH PERUBAHAN</span>
-              <strong>Dari proses yang internal-sentris menuju kerja kolaboratif.</strong>
-              <span className="aside-caption">Menghubungkan data, petugas, pemerintah setempat, dan masyarakat.</span>
+            <div className="change-sequence">
+              <article className="change-step">
+                <div className="change-step-top"><span>01</span><small>IDENTIFIKASI</small></div>
+                <h3>Menata data KW 4, 5, dan 6</h3>
+                <p>Mengidentifikasi dan mengelompokkan bidang tanah bersertipikat yang belum terpetakan berdasarkan data KKP dan wilayah kelurahan, sehingga prioritas penanganan lebih jelas.</p>
+              </article>
+              <article className="change-step">
+                <div className="change-step-top"><span>02</span><small>KOLABORASI</small></div>
+                <h3>Membuka jalur berbagi informasi</h3>
+                <p>Menghubungkan Kantor Pertanahan, pemerintah kelurahan, dan masyarakat melalui E-Form, Barcode/QR Code, Google Spreadsheets, serta WhatsApp.</p>
+              </article>
+              <article className="change-step">
+                <div className="change-step-top"><span>03</span><small>PEMUTAKHIRAN DATA</small></div>
+                <h3>Mengoptimalkan data tekstual dan spasial</h3>
+                <p>Menggunakan informasi lokasi dan batas dari masyarakat untuk mendukung pemetaan partisipatif, validasi, integrasi data, serta tindak lanjut Daftar K4.2 sesuai ketentuan.</p>
+              </article>
             </div>
           </div>
         </section>

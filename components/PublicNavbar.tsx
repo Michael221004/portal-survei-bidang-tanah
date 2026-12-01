@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, ChevronDown, MapPinned, Menu, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { slugifyKelurahan, wilayahBitung } from "@/lib/kelurahan";
 
 const links = [
@@ -20,7 +20,7 @@ export default function PublicNavbar() {
     <header className="public-header">
       <div className="container public-header-inner">
         <Link href="/" className="brand" aria-label="SIMPATI - Beranda" onClick={() => setOpen(false)}>
-          <span className="brandmark"><MapPinned size={21} strokeWidth={2.2} /></span>
+          <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" /></span>
           <span className="brand-copy"><strong>SIMPATI BITUNG</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung</small></span>
         </Link>
         <nav className="desktop-nav" aria-label="Navigasi utama">
