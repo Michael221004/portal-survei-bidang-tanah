@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -176,7 +175,7 @@ export default function FormPage() {
       <main className="formwrap">
         <div className="container form-page-container">
           <div className="form-intro">
-            <span className="section-kicker">FORMULIR PARTISIPASI</span>
+            <span className="section-kicker">Formulir partisipasi</span>
             <h1>Formulir Permohonan Survei</h1>
             <p>
               Lengkapi data permohonan dan unggah dokumen yang diperlukan.
@@ -187,7 +186,7 @@ export default function FormPage() {
           <div className="formbox">
             {done ? (
               <div className="success-state">
-                <CheckCircle2 size={58} color="#16a36a" />
+                <CheckCircle2 size={48} color="#15304B" />
                 <h2>Terima kasih!</h2>
                 <p className="muted">
                   Permohonan berhasil dikirim. Data dan dokumen akan diterima

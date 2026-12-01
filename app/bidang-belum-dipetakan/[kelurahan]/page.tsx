@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, MapPinned, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 import { supabase, isConfigured } from "@/lib/supabase";
 import { getKelurahanBySlug } from "@/lib/kelurahan";
@@ -44,9 +44,9 @@ export default function UnmappedLandPage() {
   return <><PublicNavbar /><main className="unmapped-page"><div className="unmapped-container">
     <Link href="/" className="unmapped-back"><ArrowLeft size={16} /> Kembali ke Beranda</Link>
     {!wilayah ? <><h1>Kelurahan tidak ditemukan</h1><p>Pilih kelurahan melalui menu navigasi SIMPATI.</p></> : <>
-      <div className="unmapped-title-row"><span className="unmapped-icon"><MapPinned size={25} /></span><div><span className="unmapped-kicker">INFORMASI BIDANG TANAH</span><h1>{wilayah.nama}</h1><p>Kecamatan {wilayah.kecamatan}, Kota Bitung</p></div></div>
+      <div className="unmapped-title-row"><div><span className="unmapped-kicker">Informasi bidang tanah</span><h1>{wilayah.nama}</h1><p>Kecamatan {wilayah.kecamatan}, Kota Bitung</p></div></div>
       <section className="unmapped-card"><div className="unmapped-card-head"><div><h2>Daftar Bidang Tanah Belum Dipetakan</h2><p>Data bidang tanah yang belum memiliki status pemetaan selesai.</p></div><div className="unmapped-count"><strong>{loading ? "—" : filtered.length}</strong><span>Data ditampilkan</span></div></div>
-        <label className="unmapped-search"><Search size={18} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama, tahun surat ukur, atau luas..." /></label>
+        <label className="unmapped-search"><Search size={18} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama, tahun, atau luas" /></label>
         {error && <div className="unmapped-alert">{error}</div>}
         {loading ? <div className="unmapped-empty">Memuat data...</div> : error ? null : filtered.length === 0 ? <div className="unmapped-empty">Belum ada data bidang tanah untuk kelurahan ini.</div> :
           <div className="unmapped-table-wrap"><table className="unmapped-table"><thead><tr><th>No.</th><th>Luas Tanah</th><th>Tahun Surat Ukur</th><th>Nama Pemilik</th></tr></thead><tbody>

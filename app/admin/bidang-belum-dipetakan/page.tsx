@@ -4,7 +4,7 @@ import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } fro
 import Link from "next/link";
 import ExcelJS from "exceljs";
 import {
-  ArrowLeft, Check, Download, FileSpreadsheet, LoaderCircle, Pencil,
+  ArrowLeft, Check, Download, LoaderCircle, Pencil,
   Plus, RefreshCw, Search, Trash2, Upload, X,
 } from "lucide-react";
 import { supabase, isConfigured } from "@/lib/supabase";
@@ -219,7 +219,7 @@ export default function AdminUnmappedParcelsPage() {
     ];
     sheet.addRow({ kecamatan: "Madidir", kelurahan: "Madidir Ure", land_area: 120.5, measurement_year: 2018, owner_name: "Contoh Nama", is_mapped: "tidak" });
     sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-    sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173B68" } };
+    sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF15304B" } };
     sheet.views = [{ state: "frozen", ySplit: 1 }];
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -303,9 +303,10 @@ export default function AdminUnmappedParcelsPage() {
   return (
     <main className="parcel-admin-page">
       <div className="parcel-admin-container">
+        <div className="parcel-admin-bar"><Link href="/" className="parcel-admin-brand" aria-label="SIMPATI Bitung - Beranda"><span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" width={40} height={40} /></span><span><strong>SIMPATI BITUNG</strong><small>Panel administrator</small></span></Link></div>
         <Link href="/admin" className="parcel-admin-back"><ArrowLeft size={16} /> Kembali ke Dashboard</Link>
         <header className="parcel-admin-heading">
-          <div><span className="parcel-admin-kicker">PANEL ADMINISTRATOR SIMPATI</span><h1>Kelola Bidang Tanah</h1><p>Tambah, perbarui, impor, dan kelola status bidang tanah yang belum dipetakan.</p></div>
+          <div><span className="parcel-admin-kicker">Panel administrator SIMPATI</span><h1>Kelola Bidang Tanah</h1><p>Tambah, perbarui, impor, dan kelola status bidang tanah yang belum dipetakan.</p></div>
           <button className="btn secondary small" onClick={loadRows} disabled={loading}><RefreshCw size={15} /> Perbarui</button>
         </header>
 
@@ -326,7 +327,7 @@ export default function AdminUnmappedParcelsPage() {
         </section>
 
         <section className="parcel-admin-card">
-          <div className="parcel-admin-card-title"><div><h2>Impor dari Excel</h2><p>Unggah file .xlsx. Data akan diperiksa sebelum dimasukkan ke Supabase.</p></div><FileSpreadsheet size={25} /></div>
+          <div className="parcel-admin-card-title"><div><h2>Impor dari Excel</h2><p>Unggah file .xlsx. Data akan diperiksa sebelum dimasukkan ke Supabase.</p></div></div>
           <div className="parcel-import-actions">
             <label className="btn" htmlFor="parcel-excel-file"><Upload size={16} /> {importing ? "Memproses…" : "Pilih file Excel"}<input id="parcel-excel-file" type="file" accept=".xlsx,.xlsm" onChange={importExcel} disabled={importing} hidden /></label>
             <button type="button" className="btn secondary" onClick={downloadTemplate}><Download size={16} /> Unduh template Excel</button>

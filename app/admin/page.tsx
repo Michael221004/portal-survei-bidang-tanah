@@ -1,20 +1,15 @@
- "use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import ExcelJS from "exceljs";
 import {
-  Activity,
   AlertCircle,
   BarChart3,
-  CheckCircle2,
   ChevronRight,
-  ClipboardCheck,
   ClipboardList,
   Download,
-  FileSpreadsheet,
   LayoutDashboard,
-  LockKeyhole,
   LogOut,
   MapPinned,
   Menu,
@@ -209,7 +204,7 @@ export default function AdminPage() {
     sheet.getRow(1).fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: "FF173B68" },
+      fgColor: { argb: "FF15304B" },
     };
 
     sheet.views = [{ state: "frozen", ySplit: 1 }];
@@ -259,10 +254,6 @@ export default function AdminPage() {
             <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" /></span>
             <strong>SIMPATI</strong>
           </Link>
-
-          <div className="login-icon">
-            <LockKeyhole size={23} />
-          </div>
 
           <h1>Masuk administrator</h1>
           <p className="muted">
@@ -329,7 +320,7 @@ export default function AdminPage() {
             <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" /></span>
             <span>
               <strong>SIMPATI</strong>
-              <small>ADMINISTRATOR</small>
+              <small>Administrator</small>
             </span>
           </Link>
 
@@ -342,7 +333,7 @@ export default function AdminPage() {
           </button>
         </div>
 
-        <div className="sidebar-caption">MENU UTAMA</div>
+        <div className="sidebar-caption">Menu utama</div>
 
         <nav className="sidebar-nav" aria-label="Navigasi administrator">
           <a
@@ -425,7 +416,7 @@ export default function AdminPage() {
             </button>
 
             <div>
-              <p className="admin-eyebrow">PANEL ADMINISTRATOR</p>
+              <p className="admin-eyebrow">Panel administrator</p>
               <h1>Dashboard</h1>
               <p className="muted admin-subtitle">
                 Ringkasan data survei dan aktivitas portal SIMPATI.
@@ -445,37 +436,25 @@ export default function AdminPage() {
 
         <section className="admin-grid" id="dashboard">
           <div className="admin-stat">
-            <span>
-              <Activity size={16} />
-              Total pengunjung
-            </span>
+            <span>Total pengunjung</span>
             <strong>{stats.visitors.toLocaleString("id-ID")}</strong>
             <small>Aktivitas kunjungan yang tercatat</small>
           </div>
 
           <div className="admin-stat">
-            <span>
-              <ClipboardCheck size={16} />
-              Formulir masuk
-            </span>
+            <span>Formulir masuk</span>
             <strong>{rows.length.toLocaleString("id-ID")}</strong>
             <small>Total data survei diterima</small>
           </div>
 
           <div className="admin-stat">
-            <span>
-              <Search size={16} />
-              Hasil pencarian
-            </span>
+            <span>Hasil pencarian</span>
             <strong>{filtered.length.toLocaleString("id-ID")}</strong>
             <small>Data sesuai kata kunci</small>
           </div>
 
           <div className="admin-stat">
-            <span>
-              <CheckCircle2 size={16} />
-              Status sistem
-            </span>
+            <span>Status sistem</span>
             <strong className="status-active">Aktif</strong>
             <small>Koneksi dashboard tersedia</small>
           </div>
@@ -569,10 +548,7 @@ export default function AdminPage() {
         </section>
 
         <section className="admin-bottom-grid" id="statistik-admin">
-          <div className="panel mini-panel">
-            <div className="mini-panel-icon">
-              <BarChart3 size={19} />
-            </div>
+          <div className="mini-panel">
             <div>
               <h3>Statistik portal</h3>
               <p>
@@ -582,10 +558,7 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="panel mini-panel">
-            <div className="mini-panel-icon green">
-              <FileSpreadsheet size={19} />
-            </div>
+          <div className="mini-panel">
             <div>
               <h3>Ekspor data</h3>
               <p>
