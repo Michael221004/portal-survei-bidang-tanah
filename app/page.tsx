@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Clock3, Facebook, Instagram, Mail, MapPin, Phone, Music2, Youtube } from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 import VisitorTracker from "@/components/VisitorTracker";
 import { isConfigured, supabase } from "@/lib/supabase";
@@ -223,6 +223,37 @@ export default async function Home() {
           </div>
         </section>
 
+        <section className="home-section section-paper contact-section" id="hubungi-kami">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Hubungi Kami</h2>
+              <p>Untuk informasi dan kebutuhan pelayanan pertanahan, silakan menghubungi Kantor Pertanahan Kota Bitung melalui kanal berikut.</p>
+            </div>
+            <div className="split-body contact-content">
+              <div className="contact-hours">
+                <div className="contact-icon"><Clock3 size={21} /></div>
+                <div><h3>Jam Pelayanan</h3><p>Senin–Jumat: 08.00–16.00 WITA</p><p><strong>PELATARAN</strong> · Sabtu: 09.00–14.00 WITA</p></div>
+              </div>
+              <div className="contact-details">
+                <a className="contact-detail" href="tel:+6282114973779"><span className="contact-icon"><Phone size={20} /></span><span><b>Telepon</b><small>0821-1497-3779</small></span></a>
+                <a className="contact-detail" href="mailto:kot-bitung@atrbpn.go.id"><span className="contact-icon"><Mail size={20} /></span><span><b>Email</b><small>kot-bitung@atrbpn.go.id</small></span></a>
+                <div className="contact-detail"><span className="contact-icon"><MapPin size={20} /></span><span><b>Alamat</b><small>Jln. Stadion Dua Sudara, Kota Bitung</small></span></div>
+              </div>
+              <div className="contact-social-block">
+                <h3>Media Sosial Kantah Kota Bitung</h3>
+                <div className="contact-socials">
+                  <a href="https://www.instagram.com/kantahkotbitung/" target="_blank" rel="noreferrer"><Instagram size={18} /> Instagram <span>@kantahkotbitung</span></a>
+                  <a href="https://www.tiktok.com/@kantahkotbitung" target="_blank" rel="noreferrer"><Music2 size={18} /> TikTok <span>@kantahkotbitung</span></a>
+                  <a href="https://x.com/kantahkotbitung" target="_blank" rel="noreferrer"><span className="social-x-mark">𝕏</span> X <span>@kantahkotbitung</span></a>
+                  <a href="https://www.facebook.com/atrbpnbitung" target="_blank" rel="noreferrer"><Facebook size={18} /> Facebook <span>atrbpnbitung</span></a>
+                  <a href="https://www.youtube.com/results?search_query=Kantah+Bitung" target="_blank" rel="noreferrer"><Youtube size={18} /> YouTube <span>Kantah Bitung</span></a>
+                </div>
+                <p className="contact-note">Tautan YouTube membuka hasil pencarian kanal “Kantah Bitung”.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="closing-band">
           <div className="container closing-inner">
             <h2>Kenali lokasi. Lengkapi informasi. Dukung pemetaan partisipatif.</h2>
@@ -237,7 +268,7 @@ export default async function Home() {
             <span className="footer-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" width={44} height={44} /></span>
             <div><strong>SIMPATI BITUNG</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung</small></div>
           </div>
-          <div className="footer-links"><Link href="/form">Formulir partisipasi</Link><Link href="/admin">Akses administrator</Link></div>
+          <div className="footer-links"><Link href="/form">Formulir partisipasi</Link><Link href="/admin">Akses administrator</Link><a href="#hubungi-kami">Hubungi Kami</a></div>
         </div>
         <div className="container footer-legal"><span>Portal informasi dan pendataan survei bidang tanah.</span><span>© {new Date().getFullYear()} SIMPATI BITUNG</span></div>
       </footer>

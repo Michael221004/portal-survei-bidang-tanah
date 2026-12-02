@@ -538,3 +538,26 @@ p { margin: 0; }
   .parcel-admin-form .wide { grid-column: 1 / -1; }
   .parcel-admin-form input:not([type="checkbox"]), .parcel-admin-form select, .parcel-admin-toolbar select, .parcel-admin-search input { font-size: 15px; }
 }
+
+
+/* Hubungi Kami — kontak resmi Kantor Pertanahan Kota Bitung */
+.contact-content { border-top: 2px solid var(--navy); }
+.contact-hours { display: flex; align-items: flex-start; gap: 14px; padding: 20px 0; border-bottom: 1px solid var(--line-strong); }
+.contact-hours h3, .contact-social-block h3 { margin-bottom: 5px; color: var(--navy); font-size: 17px; font-weight: 700; }
+.contact-hours p { color: var(--text-soft); font-size: 14px; line-height: 1.7; }
+.contact-icon { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(177,138,50,.55); color: var(--gold); background: var(--navy); }
+.contact-details { display: grid; grid-template-columns: minmax(0,1fr); border-bottom: 1px solid var(--line-strong); }
+.contact-detail { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 15px 0; color: inherit; text-decoration: none; }
+.contact-detail + .contact-detail { border-top: 1px solid var(--line); }
+.contact-detail > span:last-child { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.contact-detail b { color: var(--navy); font-size: 14px; }
+.contact-detail small { color: var(--text-soft); font-size: 14px; overflow-wrap: anywhere; }
+a.contact-detail:hover small { color: var(--brick); }
+.contact-social-block { padding: 20px 0 8px; }
+.contact-socials { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; border-top: 1px solid var(--line); }
+.contact-socials a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 4px; border-bottom: 1px solid var(--line); color: var(--navy); font-size: 14px; font-weight: 600; text-decoration: none; }
+.contact-socials a:hover { color: var(--brick); background: rgba(255,255,255,.45); }
+.contact-socials a span:last-child { margin-left: auto; color: var(--text-soft); font-size: 13px; font-weight: 400; text-align: right; }
+.social-x-mark { display: inline-grid; width: 18px; place-items: center; font-size: 19px; }
+.contact-note { margin-top: 10px; color: var(--muted); font-size: 12px; }
+@media (min-width: 640px) { .contact-details { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 24px; } .contact-detail + .contact-detail { border-top: 0; } .contact-detail:nth-child(n+3) { border-top: 1px solid var(--line); } .contact-socials { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 22px; } }
