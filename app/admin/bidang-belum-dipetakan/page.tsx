@@ -17,6 +17,9 @@ type Parcel = {
   land_area: number | string | null;
   measurement_year: number | null;
   owner_name: string | null;
+  kw: number | null;
+  first_owner: string | null;
+  last_owner: string | null;
   is_mapped: boolean;
   created_at?: string;
 };
@@ -26,13 +29,15 @@ type FormValues = {
   kelurahan: string;
   land_area: string;
   measurement_year: string;
-  owner_name: string;
+  kw: string;
+  first_owner: string;
+  last_owner: string;
   is_mapped: boolean;
 };
 
 const emptyForm: FormValues = {
   kecamatan: "", kelurahan: "", land_area: "", measurement_year: "",
-  owner_name: "", is_mapped: false,
+  kw: "", first_owner: "", last_owner: "", is_mapped: false,
 };
 
 const normalizeHeader = (value: unknown) =>
@@ -43,9 +48,11 @@ const normalizeHeader = (value: unknown) =>
 const headerAliases: Record<string, string[]> = {
   kecamatan: ["kecamatan", "nama_kecamatan"],
   kelurahan: ["kelurahan", "desa", "desa_kelurahan", "nama_kelurahan"],
-  land_area: ["land_area", "luas", "luas_tanah", "luas_bidang", "luas_m2"],
-  measurement_year: ["measurement_year", "tahun", "tahun_surat_ukur", "tahun_ukur"],
-  owner_name: ["owner_name", "nama", "nama_pemilik", "pemilik"],
+  land_area: ["land_area", "luas", "luas_tanah", "luas_bidang", "luas_m2", "luas_bukan_luas_peta"],
+  measurement_year: ["measurement_year", "tahun", "tahun_pembuatan", "tahun_surat_ukur", "tahun_ukur"],
+  kw: ["kw", "kualitas_data"],
+  first_owner: ["first_owner", "pemilik_pertama"],
+  last_owner: ["last_owner", "pemilik_akhir", "owner_name", "nama_pemilik", "nama", "pemilik"],
   is_mapped: ["is_mapped", "sudah_dipetakan", "status_pemetaan"],
 };
 
@@ -89,7 +96,7 @@ export default function AdminUnmappedParcelsPage() {
     setError("");
     const { data, error: queryError } = await supabase
       .from("unmapped_land_parcels")
-      .select("id,kecamatan,kelurahan,land_area,measurement_year,owner_name,is_mapped,created_at")
+      .select("id,kecamatan,kelurahan,land_area,measurement_year,owner_name,kw,first_owner,last_owner,is_mapped,created_at")
       .order("created_at", { ascending: false });
     if (queryError) setError(`Gagal memuat data: ${queryError.message}`);
     else setRows((data ?? []) as Parcel[]);
@@ -133,8 +140,8 @@ export default function AdminUnmappedParcelsPage() {
     const q = query.trim().toLowerCase();
     return rows.filter((row) => {
       const matchesQuery = !q || [
-        row.kecamatan, row.kelurahan, row.owner_name ?? "",
-        row.land_area ?? "", row.measurement_year ?? "",
+        row.kecamatan, row.kelurahan, row.first_owner ?? "", row.last_owner ?? "", row.owner_name ?? "",
+        row.land_area ?? "", row.measurement_year ?? "", row.kw ? `kw ${row.kw}` : "",
       ].join(" ").toLowerCase().includes(q);
       const matchesStatus = statusFilter === "semua"
         || (statusFilter === "belum" && !row.is_mapped)
@@ -160,7 +167,11 @@ export default function AdminUnmappedParcelsPage() {
       setError("Luas tanah harus berupa angka nol atau lebih."); return;
     }
     if (year !== null && (!Number.isInteger(year) || year < 1800 || year > 2100)) {
-      setError("Tahun surat ukur harus berupa bilangan bulat antara 1800–2100."); return;
+      setError("Tahun pembuatan harus berupa bilangan bulat antara 1800–2100."); return;
+    }
+    const kw = form.kw ? Number(form.kw) : null;
+    if (kw !== null && (!Number.isInteger(kw) || kw < 1 || kw > 6)) {
+      setError("KW harus berupa angka 1–6."); return;
     }
     setSaving(true);
     const payload = {
@@ -168,7 +179,10 @@ export default function AdminUnmappedParcelsPage() {
       kelurahan: form.kelurahan,
       land_area: area,
       measurement_year: year,
-      owner_name: form.owner_name.trim() || null,
+      kw,
+      first_owner: form.first_owner.trim() || null,
+      last_owner: form.last_owner.trim() || null,
+      owner_name: form.last_owner.trim() || null, // disinkronkan agar kompatibel dengan data lama
       is_mapped: form.is_mapped,
     };
     const result = editingId
@@ -185,13 +199,14 @@ export default function AdminUnmappedParcelsPage() {
       kecamatan: row.kecamatan, kelurahan: row.kelurahan,
       land_area: row.land_area == null ? "" : String(row.land_area),
       measurement_year: row.measurement_year == null ? "" : String(row.measurement_year),
-      owner_name: row.owner_name ?? "", is_mapped: row.is_mapped,
+      kw: row.kw == null ? "" : String(row.kw),
+      first_owner: row.first_owner ?? "", last_owner: row.last_owner ?? row.owner_name ?? "", is_mapped: row.is_mapped,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function deleteParcel(row: Parcel) {
-    if (!window.confirm(`Hapus data bidang tanah ${row.kelurahan} atas nama ${row.owner_name || "tanpa nama"}?`)) return;
+    if (!window.confirm(`Hapus data bidang tanah ${row.kelurahan} atas nama ${row.last_owner || row.first_owner || row.owner_name || "tanpa nama"}?`)) return;
     setError(""); setMessage("");
     const { error: deleteError } = await supabase.from("unmapped_land_parcels").delete().eq("id", row.id);
     if (deleteError) setError(`Data gagal dihapus: ${deleteError.message}`);
@@ -213,11 +228,13 @@ export default function AdminUnmappedParcelsPage() {
       { header: "kecamatan", key: "kecamatan", width: 22 },
       { header: "kelurahan", key: "kelurahan", width: 26 },
       { header: "luas_tanah", key: "land_area", width: 16 },
-      { header: "tahun_surat_ukur", key: "measurement_year", width: 20 },
-      { header: "nama_pemilik", key: "owner_name", width: 28 },
+      { header: "tahun_pembuatan", key: "measurement_year", width: 20 },
+      { header: "kw", key: "kw", width: 8 },
+      { header: "pemilik_pertama", key: "first_owner", width: 28 },
+      { header: "pemilik_akhir", key: "last_owner", width: 28 },
       { header: "sudah_dipetakan", key: "is_mapped", width: 20 },
     ];
-    sheet.addRow({ kecamatan: "Madidir", kelurahan: "Madidir Ure", land_area: 120.5, measurement_year: 2018, owner_name: "Contoh Nama", is_mapped: "tidak" });
+    sheet.addRow({ kecamatan: "Madidir", kelurahan: "Madidir Ure", land_area: 120.5, measurement_year: 2018, kw: 5, first_owner: "Contoh Pemilik Pertama", last_owner: "Contoh Pemilik Akhir", is_mapped: "tidak" });
     sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
     sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF15304B" } };
     sheet.views = [{ state: "frozen", ySplit: 1 }];
@@ -268,11 +285,16 @@ export default function AdminUnmappedParcelsPage() {
         const rawYear = getCell(row, headers, "measurement_year");
         const yearText = String(rawYear ?? "").trim();
         const year = yearText ? Number(yearText) : null;
-        if (year !== null && (!Number.isInteger(year) || year < 1800 || year > 2100)) { problems.push(`Baris ${rowNumber}: tahun surat ukur tidak valid.`); continue; }
+        if (year !== null && (!Number.isInteger(year) || year < 1800 || year > 2100)) { problems.push(`Baris ${rowNumber}: tahun pembuatan tidak valid.`); continue; }
+        const rawKw = String(getCell(row, headers, "kw") ?? "").trim().replace(/^kw\s*/i, "");
+        const kw = rawKw ? Number(rawKw) : null;
+        if (kw !== null && (!Number.isInteger(kw) || kw < 1 || kw > 6)) { problems.push(`Baris ${rowNumber}: KW harus angka 1–6.`); continue; }
+        const lastOwner = String(getCell(row, headers, "last_owner") ?? "").trim() || null;
         validRows.push({
           kecamatan: matchedArea.kecamatan, kelurahan: matchedArea.kelurahan.find((k) => k.toLowerCase() === kelurahan.toLowerCase())!,
           land_area: area, measurement_year: year,
-          owner_name: String(getCell(row, headers, "owner_name") ?? "").trim() || null,
+          kw, first_owner: String(getCell(row, headers, "first_owner") ?? "").trim() || null,
+          last_owner: lastOwner, owner_name: lastOwner,
           is_mapped: parseBoolean(getCell(row, headers, "is_mapped")),
         });
       }
@@ -318,9 +340,11 @@ export default function AdminUnmappedParcelsPage() {
           <form className="parcel-admin-form" onSubmit={saveParcel}>
             <label>Kecamatan<select required value={form.kecamatan} onChange={(e) => setForm({ ...form, kecamatan: e.target.value, kelurahan: "" })}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
             <label>Kelurahan<select required value={form.kelurahan} disabled={!form.kecamatan} onChange={(e) => setForm({ ...form, kelurahan: e.target.value })}><option value="">Pilih kelurahan</option>{kelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
-            <label>Luas tanah (m²)<input type="text" inputMode="decimal" placeholder="Contoh: 120,50" value={form.land_area} onChange={(e) => setForm({ ...form, land_area: e.target.value })} /></label>
-            <label>Tahun surat ukur<input type="number" min="1800" max="2100" placeholder="Contoh: 2018" value={form.measurement_year} onChange={(e) => setForm({ ...form, measurement_year: e.target.value })} /></label>
-            <label className="wide">Nama pemilik<input type="text" placeholder="Masukkan nama pemilik" value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} /></label>
+            <label>Luas (m²) — bukan luas peta<input type="text" inputMode="decimal" placeholder="Contoh: 120,50" value={form.land_area} onChange={(e) => setForm({ ...form, land_area: e.target.value })} /></label>
+            <label>Tahun pembuatan<input type="number" min="1800" max="2100" placeholder="Contoh: 2018" value={form.measurement_year} onChange={(e) => setForm({ ...form, measurement_year: e.target.value })} /></label>
+            <label>KW<select value={form.kw} onChange={(e) => setForm({ ...form, kw: e.target.value })}><option value="">Pilih KW</option>{[4, 5, 6].map((n) => <option key={n} value={n}>KW {n}</option>)}</select></label>
+            <label>Pemilik pertama<input type="text" placeholder="Nama pemilik pertama" value={form.first_owner} onChange={(e) => setForm({ ...form, first_owner: e.target.value })} /></label>
+            <label>Pemilik akhir<input type="text" placeholder="Nama pemilik akhir" value={form.last_owner} onChange={(e) => setForm({ ...form, last_owner: e.target.value })} /></label>
             <label className="parcel-admin-check"><input type="checkbox" checked={form.is_mapped} onChange={(e) => setForm({ ...form, is_mapped: e.target.checked })} /> Sudah dipetakan</label>
             <div className="parcel-admin-form-actions"><button className="btn" type="submit" disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />}{editingId ? "Simpan perubahan" : "Tambah data"}</button></div>
           </form>
@@ -332,19 +356,19 @@ export default function AdminUnmappedParcelsPage() {
             <label className="btn" htmlFor="parcel-excel-file"><Upload size={16} /> {importing ? "Memproses…" : "Pilih file Excel"}<input id="parcel-excel-file" type="file" accept=".xlsx,.xlsm" onChange={importExcel} disabled={importing} hidden /></label>
             <button type="button" className="btn secondary" onClick={downloadTemplate}><Download size={16} /> Unduh template Excel</button>
           </div>
-          <p className="parcel-admin-help">Kolom yang dikenali: <b>kecamatan</b>, <b>kelurahan</b>, <b>luas_tanah</b>, <b>tahun_surat_ukur</b>, <b>nama_pemilik</b>, dan <b>sudah_dipetakan</b>. Kolom kelurahan wajib; kecamatan akan dicocokkan otomatis dari daftar SIMPATI. Data dimulai dari baris kedua.</p>
+          <p className="parcel-admin-help">Kolom yang dikenali: <b>kecamatan</b>, <b>kelurahan</b>, <b>tahun_pembuatan</b>, <b>luas_tanah</b>, <b>kw</b> (4–6), <b>pemilik_pertama</b>, <b>pemilik_akhir</b>, dan <b>sudah_dipetakan</b>. Kolom kelurahan wajib; kecamatan akan dicocokkan otomatis dari daftar SIMPATI. Data dimulai dari baris kedua.</p>
           {importReport && <div className="parcel-admin-alert success">{importReport}</div>}
         </section>
 
         <section className="parcel-admin-card">
           <div className="parcel-admin-card-title"><div><h2>Daftar bidang tanah</h2><p>{rows.length} data tersimpan di database.</p></div><span className="parcel-admin-total">{filteredRows.length} ditampilkan</span></div>
           <div className="parcel-admin-toolbar">
-            <label className="parcel-admin-search"><Search size={17} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama, kecamatan, kelurahan…" /></label>
+            <label className="parcel-admin-search"><Search size={17} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama pemilik, kecamatan, kelurahan…" /></label>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="belum">Belum dipetakan</option><option value="sudah">Sudah dipetakan</option><option value="semua">Semua status</option></select>
           </div>
           {loading ? <div className="parcel-admin-empty"><LoaderCircle className="spin" /> Memuat data…</div> : filteredRows.length === 0 ? <div className="parcel-admin-empty">Belum ada data yang sesuai.</div> : (
-            <div className="parcel-admin-table-wrap"><table className="parcel-admin-table"><thead><tr><th>No.</th><th>Kecamatan / Kelurahan</th><th>Luas (m²)</th><th>Tahun ukur</th><th>Nama pemilik</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-              {filteredRows.map((row, index) => <tr key={row.id}><td>{index + 1}</td><td><b>{row.kelurahan}</b><small>{row.kecamatan}</small></td><td>{row.land_area == null ? "—" : Number(row.land_area).toLocaleString("id-ID")}</td><td>{row.measurement_year ?? "—"}</td><td>{row.owner_name || "—"}</td><td><span className={`parcel-status ${row.is_mapped ? "mapped" : "unmapped"}`}>{row.is_mapped ? "Sudah dipetakan" : "Belum dipetakan"}</span></td><td><div className="parcel-row-actions"><button title="Edit data" onClick={() => startEdit(row)}><Pencil size={15} /></button><button title={row.is_mapped ? "Tandai belum dipetakan" : "Tandai sudah dipetakan"} onClick={() => toggleMapped(row)}><Check size={15} /></button><button title="Hapus data" className="danger" onClick={() => deleteParcel(row)}><Trash2 size={15} /></button></div></td></tr>)}
+            <div className="parcel-admin-table-wrap"><table className="parcel-admin-table"><thead><tr><th>No.</th><th>Kecamatan / Kelurahan</th><th>Tahun pembuatan</th><th>Luas (m²)</th><th>KW</th><th>Pemilik pertama</th><th>Pemilik akhir</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+              {filteredRows.map((row, index) => <tr key={row.id}><td>{index + 1}</td><td><b>{row.kelurahan}</b><small>{row.kecamatan}</small></td><td>{row.measurement_year ?? "—"}</td><td>{row.land_area == null ? "—" : Number(row.land_area).toLocaleString("id-ID")}</td><td>{row.kw ?? "—"}</td><td>{row.first_owner || "—"}</td><td>{row.last_owner || row.owner_name || "—"}</td><td><span className={`parcel-status ${row.is_mapped ? "mapped" : "unmapped"}`}>{row.is_mapped ? "Sudah dipetakan" : "Belum dipetakan"}</span></td><td><div className="parcel-row-actions"><button title="Edit data" onClick={() => startEdit(row)}><Pencil size={15} /></button><button title={row.is_mapped ? "Tandai belum dipetakan" : "Tandai sudah dipetakan"} onClick={() => toggleMapped(row)}><Check size={15} /></button><button title="Hapus data" className="danger" onClick={() => deleteParcel(row)}><Trash2 size={15} /></button></div></td></tr>)}
             </tbody></table></div>
           )}
         </section>

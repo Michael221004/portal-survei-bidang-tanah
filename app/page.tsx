@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Clock3, Facebook, Instagram, Mail, MapPin, Phone, Music2, Youtube } from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 import VisitorTracker from "@/components/VisitorTracker";
+import InformasiCarousel from "@/components/InformasiCarousel";
+import { informasiItems } from "@/lib/informasi";
 import { isConfigured, supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -108,6 +110,20 @@ export default async function Home() {
           </nav>
         </section>
 
+        <section className="home-section section-warm info-section" id="informasi">
+          <div className="container">
+            <div className="info-head">
+              <div>
+                <span className="info-kicker">Informasi</span>
+                <h2>Informasi dan berita SIMPATI</h2>
+                <p>Panduan layanan dan informasi terbaru seputar pemetaan bidang tanah di Kota Bitung. Geser ke samping untuk melihat lainnya.</p>
+              </div>
+              <Link href="/pencarian" className="text-link">Cari bidang tanah <ArrowUpRight size={16} /></Link>
+            </div>
+            <InformasiCarousel items={[...informasiItems]} />
+          </div>
+        </section>
+
         <section className="home-section section-paper" id="tentang">
           <div className="container split">
             <div className="split-head">
@@ -153,7 +169,7 @@ export default async function Home() {
             <div className="split-head">
               <h2>Teknologi sebagai penghubung, bukan penghalang</h2>
               <p>Platform berbagi data dirancang untuk mempermudah akses dan koordinasi para pemangku kepentingan tanpa harus selalu datang ke Kantor Pertanahan, dengan tetap berpedoman pada ketentuan akses informasi publik.</p>
-              <Link href="/form" className="text-link">Buka formulir partisipasi <ArrowUpRight size={16} /></Link>
+              <Link href="/form" className="text-link">Buka Formulir SIMPATI <ArrowUpRight size={16} /></Link>
             </div>
             <div className="split-body">
               <dl className="tool-list">
@@ -257,7 +273,7 @@ export default async function Home() {
         <section className="closing-band">
           <div className="container closing-inner">
             <h2>Kenali lokasi. Lengkapi informasi. Dukung pemetaan partisipatif.</h2>
-            <Link href="/form" className="closing-button">Isi formulir <ArrowRight size={17} /></Link>
+            <Link href="/form" className="closing-button">Formulir SIMPATI <ArrowRight size={17} /></Link>
           </div>
         </section>
       </main>
@@ -268,7 +284,7 @@ export default async function Home() {
             <span className="footer-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" width={44} height={44} /></span>
             <div><strong>SIMPATI BITUNG</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung</small></div>
           </div>
-          <div className="footer-links"><Link href="/form">Formulir partisipasi</Link><Link href="/admin">Akses administrator</Link><a href="#hubungi-kami">Hubungi Kami</a></div>
+          <div className="footer-links"><Link href="/form">Formulir SIMPATI</Link><Link href="/pencarian">Pencarian bidang</Link><Link href="/admin">Akses administrator</Link><a href="#hubungi-kami">Hubungi Kami</a></div>
         </div>
         <div className="container footer-legal"><span>Portal informasi dan pendataan survei bidang tanah.</span><span>© {new Date().getFullYear()} SIMPATI BITUNG</span></div>
       </footer>

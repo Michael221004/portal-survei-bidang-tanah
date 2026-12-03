@@ -1,0 +1,188 @@
+"use client";
+
+import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, Download, LoaderCircle, Search, X } from "lucide-react";
+import PublicNavbar from "@/components/PublicNavbar";
+import { supabase, isConfigured } from "@/lib/supabase";
+import { wilayahBitung } from "@/lib/kelurahan";
+
+type Parcel = {
+  id: string;
+  kecamatan: string;
+  kelurahan: string;
+  land_area: number | string | null;
+  measurement_year: number | null;
+  kw: number | null;
+  first_owner: string | null;
+  last_owner: string | null;
+};
+
+const COLUMNS = "id,kecamatan,kelurahan,land_area,measurement_year,kw,first_owner,last_owner";
+const PAGE_SIZE = 30;
+const EXPORT_CHUNK = 1000;
+const MIN_CHARS = 2;
+const DEBOUNCE_MS = 200;
+
+/** Buang karakter yang punya arti khusus di filter PostgREST (.or) dan wildcard ilike. */
+const cleanTerm = (value: string) => value.replace(/[,()%*_\\]/g, " ").replace(/\s+/g, " ").trim();
+
+function fetchRange(term: string, kelurahan: string, from: number, to: number, withCount: boolean) {
+  let query = supabase
+    .from("unmapped_land_parcels")
+    .select(COLUMNS, withCount ? { count: "exact" } : undefined)
+    .eq("is_mapped", false);
+  if (kelurahan) query = query.eq("kelurahan", kelurahan);
+  if (term) {
+    const filters = [`first_owner.ilike.%${term}%`, `last_owner.ilike.%${term}%`, `owner_name.ilike.%${term}%`];
+    if (/^\d{4}$/.test(term)) filters.push(`measurement_year.eq.${term}`);
+    query = query.or(filters.join(","));
+  }
+  return query.order("kelurahan").order("last_owner", { nullsFirst: false }).range(from, to);
+}
+
+const formatArea = (v: Parcel["land_area"]) => (v == null || v === "" ? "—" : `${Number(v).toLocaleString("id-ID")} m²`);
+
+function SearchContent() {
+  const params = useSearchParams();
+  const [input, setInput] = useState("");
+  const [kelurahan, setKelurahan] = useState(() => {
+    const initial = params.get("kelurahan") ?? "";
+    return wilayahBitung.some((w) => (w.kelurahan as readonly string[]).includes(initial)) ? initial : "";
+  });
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [rows, setRows] = useState<Parcel[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState("");
+  const requestId = useRef(0);
+
+  const term = cleanTerm(input);
+  const ready = term.length >= MIN_CHARS || Boolean(kelurahan);
+
+  // Pencarian langsung: jalan otomatis setiap kata kunci/filter berubah (dengan jeda singkat).
+  useEffect(() => { setLimit(PAGE_SIZE); }, [term, kelurahan]);
+
+  useEffect(() => {
+    if (!ready) { setRows([]); setTotal(0); setError(""); setLoading(false); return; }
+    if (!isConfigured) { setError("Koneksi database belum dikonfigurasi."); return; }
+    const id = ++requestId.current;
+    setLoading(true);
+    const timer = setTimeout(async () => {
+      const effectiveTerm = term.length >= MIN_CHARS ? term : "";
+      const { data, count, error: queryError } = await fetchRange(effectiveTerm, kelurahan, 0, limit - 1, true);
+      if (id !== requestId.current) return; // abaikan respons usang
+      if (queryError) { setError("Data belum dapat dimuat. Periksa tabel dan kebijakan akses database."); setRows([]); setTotal(0); }
+      else { setError(""); setRows((data ?? []) as unknown as Parcel[]); setTotal(count ?? 0); }
+      setLoading(false);
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [term, kelurahan, limit, ready]);
+
+  async function downloadTable() {
+    setExporting(true); setError("");
+    try {
+      const effectiveTerm = term.length >= MIN_CHARS ? term : "";
+      const all: Parcel[] = [];
+      for (let from = 0; ; from += EXPORT_CHUNK) {
+        const { data, error: queryError } = await fetchRange(effectiveTerm, kelurahan, from, from + EXPORT_CHUNK - 1, false);
+        if (queryError) throw new Error(queryError.message);
+        const chunk = (data ?? []) as unknown as Parcel[];
+        all.push(...chunk);
+        if (chunk.length < EXPORT_CHUNK) break;
+      }
+      const ExcelJS = (await import("exceljs")).default;
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet("Tabel SIMPATI");
+      sheet.columns = [
+        { header: "No.", key: "no", width: 7 },
+        { header: "Tahun Pembuatan", key: "year", width: 18 },
+        { header: "Luas (m²)", key: "area", width: 14 },
+        { header: "KW", key: "kw", width: 8 },
+        { header: "Pemilik Pertama", key: "first", width: 32 },
+        { header: "Pemilik Akhir", key: "last", width: 32 },
+        { header: "Kelurahan", key: "kel", width: 22 },
+        { header: "Kecamatan", key: "kec", width: 20 },
+      ];
+      all.forEach((r, i) => sheet.addRow({
+        no: i + 1,
+        year: r.measurement_year ?? "",
+        area: r.land_area == null || r.land_area === "" ? "" : Number(r.land_area),
+        kw: r.kw ?? "",
+        first: r.first_owner ?? "",
+        last: r.last_owner ?? "",
+        kel: r.kelurahan,
+        kec: r.kecamatan,
+      }));
+      sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+      sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF15304B" } };
+      sheet.views = [{ state: "frozen", ySplit: 1 }];
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const label = (kelurahan || "semua-kelurahan").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      a.href = url; a.download = `Tabel-SIMPATI-${label}.xlsx`; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(`Tabel gagal diunduh: ${e instanceof Error ? e.message : "terjadi kesalahan."}`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <main className="unmapped-page"><div className="unmapped-container">
+      <Link href="/" className="unmapped-back"><ArrowLeft size={16} /> Kembali ke Beranda</Link>
+      <div className="unmapped-title-row">
+        <span className="unmapped-kicker">Informasi bidang tanah</span>
+        <h1>Pencarian Bidang Tanah Belum Terpetakan</h1>
+        <p>Ketik nama pemilik, atau pilih kelurahan. Hasil muncul langsung saat Anda mengetik.</p>
+      </div>
+
+      <section className="unmapped-card">
+        <div className="search-controls">
+          <label className="unmapped-search search-input">
+            <Search size={18} />
+            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Cari nama pemilik (pertama/akhir) atau tahun" autoFocus aria-label="Kata kunci pencarian" />
+            {input && <button type="button" className="search-clear" onClick={() => setInput("")} aria-label="Hapus kata kunci"><X size={16} /></button>}
+          </label>
+          <select className="search-select" value={kelurahan} onChange={(e) => setKelurahan(e.target.value)} aria-label="Filter kelurahan">
+            <option value="">Semua kelurahan</option>
+            {wilayahBitung.map((w) => <optgroup key={w.kecamatan} label={`Kecamatan ${w.kecamatan}`}>{w.kelurahan.map((k) => <option key={k} value={k}>{k}</option>)}</optgroup>)}
+          </select>
+          <button type="button" className="btn search-download" onClick={downloadTable} disabled={!ready || exporting || total === 0}>
+            {exporting ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />} Unduh tabel
+          </button>
+        </div>
+
+        {error && <div className="unmapped-alert">{error}</div>}
+
+        {!ready ? <div className="unmapped-empty">Ketik minimal {MIN_CHARS} huruf nama pemilik atau pilih kelurahan untuk mulai mencari.</div> : <>
+          <div className="search-meta" aria-live="polite">{loading ? <><LoaderCircle className="spin" size={14} /> Mencari…</> : <><strong>{total.toLocaleString("id-ID")}</strong> data ditemukan{total > rows.length ? `, menampilkan ${rows.length}` : ""}</>}</div>
+          {!loading && !error && rows.length === 0 ? <div className="unmapped-empty">Tidak ada data yang cocok. Coba kata kunci lain.</div> :
+            <ul className="search-results">
+              {rows.map((r) => <li className="search-result" key={r.id}>
+                <div className="search-result-top"><strong>{r.last_owner || r.first_owner || "Tanpa nama"}</strong><span className="search-kw">{r.kw ? `KW ${r.kw}` : "KW —"}</span></div>
+                <p className="search-place">{r.kelurahan}, Kecamatan {r.kecamatan}</p>
+                <dl>
+                  <div><dt>Tahun pembuatan</dt><dd>{r.measurement_year ?? "—"}</dd></div>
+                  <div><dt>Luas (bukan luas peta)</dt><dd>{formatArea(r.land_area)}</dd></div>
+                  <div><dt>Pemilik pertama</dt><dd>{r.first_owner || "—"}</dd></div>
+                  <div><dt>Pemilik akhir</dt><dd>{r.last_owner || "—"}</dd></div>
+                </dl>
+              </li>)}
+            </ul>}
+          {rows.length < total && !loading && <button type="button" className="btn secondary search-more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Tampilkan lebih banyak</button>}
+        </>}
+        <p className="unmapped-note">Informasi ditampilkan sesuai data yang dimasukkan dan diverifikasi administrator SIMPATI. Tabel unduhan memuat seluruh hasil pencarian yang sedang aktif.</p>
+      </section>
+    </div></main>
+  );
+}
+
+export default function PencarianPage() {
+  return <><PublicNavbar /><Suspense fallback={null}><SearchContent /></Suspense></>;
+}
