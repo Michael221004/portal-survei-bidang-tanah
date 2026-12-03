@@ -110,12 +110,14 @@ p { margin: 0; }
 .mobile-nav-cta { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; margin-top: 20px; padding: 12px 18px; border-radius: var(--radius); background: var(--brick); color: var(--white); font-size: 16px; font-weight: 600; }
 
 /* Desktop */
+/* Desktop: tiga kolom (logo | menu | tombol). Menu tepat di tengah halaman. */
 @media (min-width: 1080px) {
   .mobile-menu-toggle { display: none; }
   .mobile-nav-panel { display: none; }
-  .brand { flex: 0 0 auto; }
-  .header-actions { margin-left: 8px; }
-  .desktop-nav { display: flex; align-items: center; justify-content: flex-end; flex: 1 1 auto; gap: 22px; color: var(--navy); font-size: 14px; font-weight: 500; }
+  .public-header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 24px; }
+  .brand { flex: 0 0 auto; justify-self: start; }
+  .header-actions { justify-self: end; margin-left: 0; }
+  .desktop-nav { display: flex; align-items: center; justify-content: center; gap: 36px; color: var(--navy); font-size: 15px; font-weight: 500; }
   .desktop-nav > a, .land-nav-trigger { white-space: nowrap; }
   .desktop-nav > a:hover, .land-nav-trigger:hover { color: var(--brick); }
 }
