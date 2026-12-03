@@ -92,10 +92,25 @@ export default function FormPage() {
     const village = String(data.get("village") || "").trim();
     const purpose = String(data.get("purpose") || "");
     const notes = String(data.get("notes") || "").trim();
+    const geotagLink = String(data.get("geotag_link") || "").trim();
 
     if (!applicationDate || !respondentName || !phone || !district || !village || !purpose) {
       setError("Mohon lengkapi seluruh kolom yang wajib diisi.");
       return;
+    }
+
+    if (geotagLink) {
+      let validLink = false;
+      try {
+        const url = new URL(geotagLink);
+        validLink = url.protocol === "https:" || url.protocol === "http:";
+      } catch {
+        validLink = false;
+      }
+      if (!validLink) {
+        setError("Link peta tidak valid. Tempel link lengkap yang diawali https://, misalnya dari Google Maps.");
+        return;
+      }
     }
 
     setBusy(true);
@@ -136,6 +151,7 @@ export default function FormPage() {
         village,
         certificate_file_url: certificatePath,
         geotag_file_url: geotagPaths.length ? JSON.stringify(geotagPaths) : null,
+        geotag_link: geotagLink || null,
         application_file_url: applicationPath,
         purpose,
         notes: notes || null,
@@ -344,6 +360,25 @@ export default function FormPage() {
                       accept=".pdf,.jpg,.jpeg,.png,.webp"
                       multiple
                     />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="geotag_link">
+                      Link Lokasi / Peta (Geotag)
+                      <span className="optional">Opsional</span>
+                    </label>
+                    <input
+                      id="geotag_link"
+                      name="geotag_link"
+                      type="url"
+                      inputMode="url"
+                      maxLength={500}
+                      placeholder="Tempel link Google Maps, contoh: https://maps.app.goo.gl/..."
+                    />
+                    <small className="field-hint">
+                      Buka Google Maps, tekan dan tahan titik lokasi tanah, pilih
+                      Bagikan, lalu salin dan tempel link-nya di sini.
+                    </small>
                   </div>
 
                   <div className="field">

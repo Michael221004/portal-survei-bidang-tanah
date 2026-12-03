@@ -34,6 +34,7 @@ type Submission = {
   longitude: number | null;
   land_area: number | null;
   notes: string | null;
+  geotag_link?: string | null;
 };
 
 const upcoming = [
@@ -187,6 +188,7 @@ export default function AdminPage() {
       { header: "Lintang", key: "latitude", width: 16 },
       { header: "Bujur", key: "longitude", width: 16 },
       { header: "Keterangan", key: "notes", width: 35 },
+      { header: "Link Geotag", key: "geotag_link", width: 45 },
     ];
 
     filtered.forEach((row) => {
@@ -208,7 +210,7 @@ export default function AdminPage() {
     };
 
     sheet.views = [{ state: "frozen", ySplit: 1 }];
-    sheet.autoFilter = { from: "A1", to: "K1" };
+    sheet.autoFilter = { from: "A1", to: "L1" };
 
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], {
@@ -519,6 +521,7 @@ export default function AdminPage() {
                     <th>Penggunaan</th>
                     <th>Luas (m²)</th>
                     <th>Koordinat</th>
+                    <th>Link peta</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -538,6 +541,15 @@ export default function AdminPage() {
                       <td>{row.land_area ?? "-"}</td>
                       <td className="coordinate-cell">
                         {row.latitude ?? "-"}, {row.longitude ?? "-"}
+                      </td>
+                      <td>
+                        {row.geotag_link ? (
+                          <a href={row.geotag_link} target="_blank" rel="noreferrer noopener">
+                            Buka peta
+                          </a>
+                        ) : (
+                          "-"
+                        )}
                       </td>
                     </tr>
                   ))}
