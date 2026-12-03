@@ -616,3 +616,27 @@ a.info-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(21
 
 /* ===== Revisi: petunjuk di bawah kolom formulir ===== */
 .field-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+/* ===== Revisi: tampilan kartu pencarian (gaya "Cek Status") ===== */
+.cari-card { max-width: 860px; margin: 8px auto 24px; padding: 28px 20px; border: 1px solid var(--line); border-radius: 24px; background: var(--white); box-shadow: 0 16px 40px rgba(21, 48, 75, .10); text-align: center; }
+.cari-card .unmapped-kicker { margin-bottom: 4px; }
+.cari-card h1 { margin: 0 0 8px; color: var(--navy); font-size: clamp(24px, 6vw, 36px); line-height: 1.2; font-weight: 700; }
+.cari-sub { max-width: 56ch; margin: 0 auto 22px; color: var(--text-soft); font-size: 15px; line-height: 1.6; }
+.cari-form { display: grid; gap: 10px; }
+.cari-input { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--paper); color: var(--muted); text-align: left; }
+.cari-input:focus-within { border-color: var(--navy); outline: 2px solid var(--gold); background: var(--white); }
+.cari-input input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--navy-deep); font-size: 17px; }
+.cari-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 28px; border: 0; border-radius: 14px; background: var(--navy-deep); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+.cari-button:hover { background: var(--navy); }
+.cari-filters { display: grid; gap: 10px; margin-top: 14px; }
+.cari-filters .search-select { border-radius: 12px; }
+.cari-filters .search-download { border-radius: 12px; }
+.cari-hint { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.cari-alert { max-width: 860px; margin: 0 auto 16px; }
+.cari-results { max-width: 860px; margin: 0 auto; }
+.cari-empty { max-width: 860px; margin: 0 auto; color: var(--muted); font-size: 14px; text-align: center; }
+@media (min-width: 768px) {
+  .cari-card { padding: 40px 44px; }
+  .cari-form { grid-template-columns: 1fr auto; }
+  .cari-filters { grid-template-columns: 1fr auto; }
+}

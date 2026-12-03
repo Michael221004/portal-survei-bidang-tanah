@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Download, LoaderCircle, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, LoaderCircle, Search, X } from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 import { supabase, isConfigured } from "@/lib/supabase";
 import { wilayahBitung } from "@/lib/kelurahan";
@@ -60,7 +60,8 @@ function SearchContent() {
   const requestId = useRef(0);
 
   const term = cleanTerm(input);
-  const ready = term.length >= MIN_CHARS || Boolean(kelurahan);
+  // Data baru muncul setelah nama diketik; memilih kelurahan saja tidak menampilkan apa pun.
+  const ready = term.length >= MIN_CHARS;
 
   // Pencarian langsung: jalan otomatis setiap kata kunci/filter berubah (dengan jeda singkat).
   useEffect(() => { setLimit(PAGE_SIZE); }, [term, kelurahan]);
@@ -71,8 +72,7 @@ function SearchContent() {
     const id = ++requestId.current;
     setLoading(true);
     const timer = setTimeout(async () => {
-      const effectiveTerm = term.length >= MIN_CHARS ? term : "";
-      const { data, count, error: queryError } = await fetchRange(effectiveTerm, kelurahan, 0, limit - 1, true);
+      const { data, count, error: queryError } = await fetchRange(term, kelurahan, 0, limit - 1, true);
       if (id !== requestId.current) return; // abaikan respons usang
       if (queryError) { setError("Data belum dapat dimuat. Periksa tabel dan kebijakan akses database."); setRows([]); setTotal(0); }
       else { setError(""); setRows((data ?? []) as unknown as Parcel[]); setTotal(count ?? 0); }
@@ -82,17 +82,19 @@ function SearchContent() {
   }, [term, kelurahan, limit, ready]);
 
   async function downloadTable() {
+    if (!kelurahan) return;
     setExporting(true); setError("");
     try {
-      const effectiveTerm = term.length >= MIN_CHARS ? term : "";
       const all: Parcel[] = [];
+      // Unduhan selalu memuat seluruh data kelurahan terpilih, tanpa memedulikan kata kunci pencarian.
       for (let from = 0; ; from += EXPORT_CHUNK) {
-        const { data, error: queryError } = await fetchRange(effectiveTerm, kelurahan, from, from + EXPORT_CHUNK - 1, false);
+        const { data, error: queryError } = await fetchRange("", kelurahan, from, from + EXPORT_CHUNK - 1, false);
         if (queryError) throw new Error(queryError.message);
         const chunk = (data ?? []) as unknown as Parcel[];
         all.push(...chunk);
         if (chunk.length < EXPORT_CHUNK) break;
       }
+      if (all.length === 0) { setError(`Belum ada data bidang tanah untuk kelurahan ${kelurahan}.`); return; }
       const ExcelJS = (await import("exceljs")).default;
       const workbook = new ExcelJS.Workbook();
       const sheet = workbook.addWorksheet("Tabel SIMPATI");
@@ -123,7 +125,7 @@ function SearchContent() {
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const label = (kelurahan || "semua-kelurahan").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const label = kelurahan.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       a.href = url; a.download = `Tabel-SIMPATI-${label}.xlsx`; a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -136,49 +138,53 @@ function SearchContent() {
   return (
     <main className="unmapped-page"><div className="unmapped-container">
       <Link href="/" className="unmapped-back"><ArrowLeft size={16} /> Kembali ke Beranda</Link>
-      <div className="unmapped-title-row">
-        <span className="unmapped-kicker">Informasi bidang tanah</span>
-        <h1>Pencarian Bidang Tanah Belum Terpetakan</h1>
-        <p>Ketik nama pemilik, atau pilih kelurahan. Hasil muncul langsung saat Anda mengetik.</p>
-      </div>
 
-      <section className="unmapped-card">
-        <div className="search-controls">
-          <label className="unmapped-search search-input">
-            <Search size={18} />
-            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Cari nama pemilik (pertama/akhir) atau tahun" autoFocus aria-label="Kata kunci pencarian" />
+      <section className="cari-card">
+        <span className="unmapped-kicker">Informasi bidang tanah</span>
+        <h1>Cari Bidang Tanah Belum Terpetakan</h1>
+        <p className="cari-sub">Masukkan nama pemilik untuk melihat informasi bidangnya. Pilih kelurahan untuk mempersempit hasil atau mengunduh tabelnya.</p>
+
+        <form className="cari-form" role="search" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
+          <label className="cari-input">
+            <Search size={22} />
+            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Contoh: nama pemilik" autoFocus aria-label="Nama pemilik" />
             {input && <button type="button" className="search-clear" onClick={() => setInput("")} aria-label="Hapus kata kunci"><X size={16} /></button>}
           </label>
-          <select className="search-select" value={kelurahan} onChange={(e) => setKelurahan(e.target.value)} aria-label="Filter kelurahan">
+          <button className="cari-button" type="submit">Cari <ArrowRight size={18} /></button>
+        </form>
+
+        <div className="cari-filters">
+          <select className="search-select" value={kelurahan} onChange={(e) => setKelurahan(e.target.value)} aria-label="Pilih kelurahan">
             <option value="">Semua kelurahan</option>
             {wilayahBitung.map((w) => <optgroup key={w.kecamatan} label={`Kecamatan ${w.kecamatan}`}>{w.kelurahan.map((k) => <option key={k} value={k}>{k}</option>)}</optgroup>)}
           </select>
-          <button type="button" className="btn search-download" onClick={downloadTable} disabled={!ready || exporting || total === 0}>
+          <button type="button" className="btn search-download" onClick={downloadTable} disabled={!kelurahan || exporting}>
             {exporting ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />} Unduh tabel
           </button>
         </div>
-
-        {error && <div className="unmapped-alert">{error}</div>}
-
-        {!ready ? <div className="unmapped-empty">Ketik minimal {MIN_CHARS} huruf nama pemilik atau pilih kelurahan untuk mulai mencari.</div> : <>
-          <div className="search-meta" aria-live="polite">{loading ? <><LoaderCircle className="spin" size={14} /> Mencari…</> : <><strong>{total.toLocaleString("id-ID")}</strong> data ditemukan{total > rows.length ? `, menampilkan ${rows.length}` : ""}</>}</div>
-          {!loading && !error && rows.length === 0 ? <div className="unmapped-empty">Tidak ada data yang cocok. Coba kata kunci lain.</div> :
-            <ul className="search-results">
-              {rows.map((r) => <li className="search-result" key={r.id}>
-                <div className="search-result-top"><strong>{r.last_owner || r.first_owner || "Tanpa nama"}</strong><span className="search-kw">{r.kw ? `KW ${r.kw}` : "KW —"}</span></div>
-                <p className="search-place">{r.kelurahan}, Kecamatan {r.kecamatan}</p>
-                <dl>
-                  <div><dt>Tahun pembuatan</dt><dd>{r.measurement_year ?? "—"}</dd></div>
-                  <div><dt>Luas (bukan luas peta)</dt><dd>{formatArea(r.land_area)}</dd></div>
-                  <div><dt>Pemilik pertama</dt><dd>{r.first_owner || "—"}</dd></div>
-                  <div><dt>Pemilik akhir</dt><dd>{r.last_owner || "—"}</dd></div>
-                </dl>
-              </li>)}
-            </ul>}
-          {rows.length < total && !loading && <button type="button" className="btn secondary search-more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Tampilkan lebih banyak</button>}
-        </>}
-        <p className="unmapped-note">Informasi ditampilkan sesuai data yang dimasukkan dan diverifikasi administrator SIMPATI. Tabel unduhan memuat seluruh hasil pencarian yang sedang aktif.</p>
+        <p className="cari-hint">{kelurahan ? `Unduh tabel memuat seluruh data bidang di kelurahan ${kelurahan}, bukan hanya hasil pencarian.` : "Pilih kelurahan untuk mengaktifkan tombol Unduh tabel."}</p>
       </section>
+
+      {error && <div className="unmapped-alert cari-alert">{error}</div>}
+
+      {ready ? <section className="unmapped-card cari-results">
+        <div className="search-meta" aria-live="polite">{loading ? <><LoaderCircle className="spin" size={14} /> Mencari…</> : <><strong>{total.toLocaleString("id-ID")}</strong> data ditemukan{kelurahan ? ` di ${kelurahan}` : ""}{total > rows.length ? `, menampilkan ${rows.length}` : ""}</>}</div>
+        {!loading && !error && rows.length === 0 ? <div className="unmapped-empty">Tidak ada data yang cocok. Coba kata kunci lain.</div> :
+          <ul className="search-results">
+            {rows.map((r) => <li className="search-result" key={r.id}>
+              <div className="search-result-top"><strong>{r.last_owner || r.first_owner || "Tanpa nama"}</strong><span className="search-kw">{r.kw ? `KW ${r.kw}` : "KW —"}</span></div>
+              <p className="search-place">{r.kelurahan}, Kecamatan {r.kecamatan}</p>
+              <dl>
+                <div><dt>Tahun pembuatan</dt><dd>{r.measurement_year ?? "—"}</dd></div>
+                <div><dt>Luas (bukan luas peta)</dt><dd>{formatArea(r.land_area)}</dd></div>
+                <div><dt>Pemilik pertama</dt><dd>{r.first_owner || "—"}</dd></div>
+                <div><dt>Pemilik akhir</dt><dd>{r.last_owner || "—"}</dd></div>
+              </dl>
+            </li>)}
+          </ul>}
+        {rows.length < total && !loading && <button type="button" className="btn secondary search-more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Tampilkan lebih banyak</button>}
+        <p className="unmapped-note">Informasi ditampilkan sesuai data yang dimasukkan dan diverifikasi administrator SIMPATI.</p>
+      </section> : <p className="cari-empty">Ketik minimal {MIN_CHARS} huruf nama pemilik untuk menampilkan informasi.</p>}
     </div></main>
   );
 }
