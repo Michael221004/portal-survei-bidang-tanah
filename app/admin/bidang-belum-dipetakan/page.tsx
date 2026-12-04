@@ -45,6 +45,88 @@ const normalizeHeader = (value: unknown) =>
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
+
+const cellRaw = (value: unknown): unknown => {
+  if (value && typeof value === "object") {
+    const item = value as { result?: unknown; text?: string; richText?: Array<{ text: string }> };
+    if (item.result !== undefined) return item.result;
+    if (item.text !== undefined) return item.text;
+    if (item.richText) return item.richText.map((part) => part.text).join("");
+  }
+  return value;
+};
+
+const compactName = (value: unknown) => String(cellRaw(value) ?? "")
+  .trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]/g, "");
+
+const districtAliases: Record<string, string> = {
+  aertembaga: "Aertembaga", artembaga: "Aertembaga",
+  girian: "Girian", grian: "Girian",
+  matuari: "Matuari",
+  ranowulu: "Ranowulu", ronowulu: "Ranowulu",
+  madidir: "Madidir", maesa: "Maesa",
+  lembehutara: "Lembeh Utara", lembeutara: "Lembeh Utara",
+  lembehselatan: "Lembeh Selatan", lembeheselatan: "Lembeh Selatan", lembeselatan: "Lembeh Selatan",
+};
+
+function levenshtein(a: string, b: string) {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let previous = row[0]; row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const old = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = old;
+    }
+  }
+  return row[b.length];
+}
+
+function resolveDistrict(value: unknown) {
+  const key = compactName(value).replace(/^wilayah/, "");
+  const direct = districtAliases[key];
+  if (direct) return wilayahBitung.find((item) => item.kecamatan === direct);
+  return wilayahBitung.find((item) => compactName(item.kecamatan) === key);
+}
+
+function resolveKelurahan(value: unknown, district?: (typeof wilayahBitung)[number]) {
+  const key = compactName(value);
+  if (!key) return null;
+  const list = district
+    ? district.kelurahan.map((name) => ({ name, kecamatan: district.kecamatan }))
+    : wilayahBitung.flatMap((item) =>
+        item.kelurahan.map((name) => ({ name, kecamatan: item.kecamatan }))
+      );
+  const exact = list.find((item) => compactName(item.name) === key);
+  if (exact) return exact;
+
+  const ranked = list.map((item) => ({
+    ...item,
+    distance: levenshtein(key, compactName(item.name)),
+  })).sort((a, b) => a.distance - b.distance);
+  const best = ranked[0];
+  // Koreksi typo ringan saja; jangan menebak jika ada lebih dari satu nama yang sama dekat.
+  if (best && best.distance <= (key.length >= 10 ? 2 : 1)
+      && (!ranked[1] || ranked[1].distance > best.distance)) return best;
+  return null;
+}
+
+function readCount(value: unknown) {
+  const raw = cellRaw(value);
+  if (raw === null || raw === undefined || String(raw).trim() === "") return 0;
+  if (typeof raw === "number") return raw;
+  const text = String(raw).trim().replace(/\s/g, "");
+  // Angka hitungan memakai format bilangan bulat; dukung pemisah ribuan Indonesia.
+  const normalized = /^\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, "") : text.replace(",", ".");
+  return Number(normalized);
+}
+
+function isKwHeader(value: unknown, kw: 4 | 5 | 6) {
+  const h = compactName(value);
+  return h === `kw${kw}` || h === `kw${kw}bidang` || h === `kw${kw}data`;
+}
+
 export default function AdminUnmappedParcelsPage() {
   const [session, setSession] = useState<any>(null);
   const [authorized, setAuthorized] = useState(false);
@@ -232,81 +314,141 @@ export default function AdminUnmappedParcelsPage() {
       if (!/\.(xlsx|xlsm)$/i.test(file.name)) throw new Error("Gunakan file Excel .xlsx atau .xlsm.");
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
-      const validRows: Array<{ kecamatan: string; kelurahan: string; kw4: number; kw5: number; kw6: number }> = [];
+
+      const collected = new Map<string, { kecamatan: string; kelurahan: string; kw4: number; kw5: number; kw6: number }>();
       const problems: string[] = [];
-      const seen = new Set<string>();
+      let detectedBlocks = 0;
+
+      const addRecord = (district: (typeof wilayahBitung)[number] | undefined, kelurahanValue: unknown,
+        kw4Value: unknown, kw5Value: unknown, kw6Value: unknown, location: string) => {
+        const kelurahanText = String(cellRaw(kelurahanValue) ?? "").trim();
+        if (!kelurahanText) return;
+        // Utamakan pencocokan dalam kecamatan pada judul blok. Jika tidak cocok,
+        // cari secara global agar nama kelurahan yang ditempatkan di blok kecamatan
+        // yang keliru tetap dapat diarahkan ke kecamatan master yang benar.
+        const resolvedInDistrict = resolveKelurahan(kelurahanText, district);
+        const resolved = resolvedInDistrict ?? resolveKelurahan(kelurahanText);
+        const resolvedDistrict = resolved
+          ? wilayahBitung.find((item) => item.kecamatan === resolved.kecamatan)
+          : undefined;
+        const finalDistrict = resolvedDistrict ?? district;
+        if (!finalDistrict) {
+          problems.push(`${location}: kecamatan untuk kelurahan "${kelurahanText}" tidak dapat dikenali.`);
+          return;
+        }
+        // Bila nama kelurahan belum ada di daftar master, simpan nama dari Excel apa adanya.
+        // Ini menjaga baris agregat/variasi nama resmi agar tidak hilang saat impor.
+        const finalKelurahan = resolved?.name ?? kelurahanText;
+        const values = [kw4Value, kw5Value, kw6Value].map(readCount);
+        if (values.some((value) => !Number.isInteger(value) || value < 0)) {
+          problems.push(`${location}: nilai KW harus bilangan bulat nol atau lebih.`);
+          return;
+        }
+        const key = `${finalDistrict.kecamatan}|${compactName(finalKelurahan)}`.toLowerCase();
+        if (collected.has(key)) {
+          // Jika Excel memuat blok kecamatan yang sama lebih dari sekali, data pertama dipakai.
+          problems.push(`${location}: data ganda ${finalKelurahan} (${finalDistrict.kecamatan}) dilewati; data kemunculan pertama dipakai.`);
+          return;
+        }
+        collected.set(key, {
+          kecamatan: finalDistrict.kecamatan, kelurahan: finalKelurahan,
+          kw4: values[0], kw5: values[1], kw6: values[2],
+        });
+      };
 
       for (const sheet of workbook.worksheets) {
         if (sheet.rowCount < 2) continue;
-        const header = String(sheet.getRow(1).getCell(1).value ?? "").trim();
-        const matchHeader = header.match(/wilayah\s*\/\s*(.+)$/i);
-        const sheetDistrict = wilayahBitung.find((w) =>
-          w.kecamatan.toLowerCase() === sheet.name.trim().toLowerCase()
-        );
-        const headerDistrictName = matchHeader?.[1].trim() ?? "";
-        const normalizedDistrictName = headerDistrictName.toLowerCase().replace(/[^a-z]/g, "");
-        const headerDistrict = wilayahBitung.find((w) => {
-          const normalized = w.kecamatan.toLowerCase().replace(/[^a-z]/g, "");
-          return normalized === normalizedDistrictName ||
-            (normalizedDistrictName === "artembaga" && normalized === "aertembaga");
-        });
-        const district = headerDistrict ?? sheetDistrict;
-        if (!district) {
-          problems.push(`Sheet "${sheet.name}": kecamatan tidak dikenali. Gunakan nama sheet kecamatan atau judul "Wilayah / Nama Kecamatan".`);
-          continue;
+        const sheetDistrict = resolveDistrict(sheet.name);
+
+        // Format blok mendatar: "Wilayah / Nama Kecamatan" diikuti kolom KW 4, KW 5, KW 6.
+        // Header dapat berada di baris mana pun dalam 15 baris pertama.
+        for (let headerRowNo = 1; headerRowNo <= sheet.rowCount; headerRowNo++) {
+          const headerRow = sheet.getRow(headerRowNo);
+          headerRow.eachCell((headerCell, startCol) => {
+            const heading = String(cellRaw(headerCell.value) ?? "").trim();
+            const match = heading.match(/^wilayah\s*\/\s*(.+)$/i);
+            if (!match) return;
+            const district = resolveDistrict(match[1]);
+            if (!district) {
+              problems.push(`Sheet "${sheet.name}", sel ${headerCell.address}: nama kecamatan "${match[1]}" belum dikenali.`);
+              return;
+            }
+            let kwCols: { kw4: number; kw5: number; kw6: number } | null = null;
+            for (let col = startCol + 1; col <= Math.min(startCol + 5, sheet.columnCount); col++) {
+              const h = sheet.getRow(headerRowNo).getCell(col).value;
+              if (isKwHeader(h, 4)) (kwCols ??= { kw4: 0, kw5: 0, kw6: 0 }).kw4 = col;
+              if (isKwHeader(h, 5)) (kwCols ??= { kw4: 0, kw5: 0, kw6: 0 }).kw5 = col;
+              if (isKwHeader(h, 6)) (kwCols ??= { kw4: 0, kw5: 0, kw6: 0 }).kw6 = col;
+            }
+            if (!kwCols?.kw4 || !kwCols.kw5 || !kwCols.kw6) return;
+            detectedBlocks++;
+            for (let rowNo = headerRowNo + 1; rowNo <= sheet.rowCount; rowNo++) {
+              const row = sheet.getRow(rowNo);
+              const name = row.getCell(startCol).value;
+              const nameText = String(cellRaw(name) ?? "").trim();
+              // Satu kolom dapat berisi blok kecamatan lain di bagian bawah sheet.
+              if (/^wilayah\s*\//i.test(nameText)) break;
+              if (!nameText) continue;
+              addRecord(district, name, row.getCell(kwCols.kw4).value, row.getCell(kwCols.kw5).value,
+                row.getCell(kwCols.kw6).value, `Sheet "${sheet.name}" baris ${rowNo}`);
+            }
+          });
         }
 
-        const headers = new Map<string, number>();
-        sheet.getRow(1).eachCell((cell, col) => {
-          const normalized = normalizeHeader(cell.value);
-          if (["kw4", "kw_4"].includes(normalized)) headers.set("kw4", col);
-          if (["kw5", "kw_5"].includes(normalized)) headers.set("kw5", col);
-          if (["kw6", "kw_6"].includes(normalized)) headers.set("kw6", col);
-        });
-        if (!headers.has("kw4") || !headers.has("kw5") || !headers.has("kw6")) {
-          problems.push(`Sheet "${sheet.name}": kolom KW 4, KW 5, dan KW 6 wajib tersedia.`);
-          continue;
+        // Format tabel tegak: Kecamatan | Kelurahan | KW 4 | KW 5 | KW 6.
+        // Bisa berada di sheet bernama kecamatan atau memiliki kolom kecamatan sendiri.
+        for (let headerRowNo = 1; headerRowNo <= Math.min(sheet.rowCount, 15); headerRowNo++) {
+          const headerRow = sheet.getRow(headerRowNo);
+          const columns: Record<string, number> = {};
+          headerRow.eachCell((cell, col) => {
+            const h = normalizeHeader(cellRaw(cell.value));
+            if (["kecamatan", "nama_kecamatan", "wilayah"].includes(h)) columns.kecamatan = col;
+            if (["kelurahan", "nama_kelurahan", "desa_kelurahan"].includes(h)) columns.kelurahan = col;
+            if (isKwHeader(cell.value, 4)) columns.kw4 = col;
+            if (isKwHeader(cell.value, 5)) columns.kw5 = col;
+            if (isKwHeader(cell.value, 6)) columns.kw6 = col;
+          });
+          if (!columns.kelurahan || !columns.kw4 || !columns.kw5 || !columns.kw6) continue;
+          detectedBlocks++;
+          for (let rowNo = headerRowNo + 1; rowNo <= sheet.rowCount; rowNo++) {
+            const row = sheet.getRow(rowNo);
+            const district = columns.kecamatan
+              ? resolveDistrict(row.getCell(columns.kecamatan).value) ?? sheetDistrict
+              : sheetDistrict;
+            addRecord(district, row.getCell(columns.kelurahan).value,
+              row.getCell(columns.kw4).value, row.getCell(columns.kw5).value, row.getCell(columns.kw6).value,
+              `Sheet "${sheet.name}" baris ${rowNo}`);
+          }
         }
 
-        for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
-          const row = sheet.getRow(rowNumber);
-          if (!row.hasValues) continue;
-          const kelurahanInput = String(row.getCell(1).value ?? "").trim();
-          if (!kelurahanInput) continue;
-          const matchedKelurahan = district.kelurahan.find((name) =>
-            name.toLowerCase() === kelurahanInput.toLowerCase()
-          ) ?? kelurahanInput;
-          const values = (["kw4", "kw5", "kw6"] as const).map((key) => {
-            const raw = row.getCell(headers.get(key)!).value;
-            const value = raw == null || String(raw).trim() === "" ? 0 : Number(String(raw).replace(/\s/g, "").replace(",", "."));
-            return value;
-          });
-          if (values.some((value) => !Number.isInteger(value) || value < 0)) {
-            problems.push(`Sheet "${sheet.name}", baris ${rowNumber}: jumlah KW harus bilangan bulat nol atau lebih.`);
-            continue;
+        // Format template lama: judul "Wilayah / Kecamatan" di A1 dan kolom KW di baris berikutnya.
+        if (sheetDistrict && detectedBlocks === 0) {
+          for (let headerRowNo = 1; headerRowNo <= Math.min(sheet.rowCount, 15); headerRowNo++) {
+            const headerRow = sheet.getRow(headerRowNo);
+            const cols: number[] = [];
+            headerRow.eachCell((cell, col) => { if (isKwHeader(cell.value, 4) || isKwHeader(cell.value, 5) || isKwHeader(cell.value, 6)) cols.push(col); });
+            if (cols.length < 3) continue;
+            const firstCol = Math.max(1, Math.min(...cols) - 1);
+            for (let rowNo = headerRowNo + 1; rowNo <= sheet.rowCount; rowNo++) {
+              const row = sheet.getRow(rowNo);
+              addRecord(sheetDistrict, row.getCell(firstCol).value, row.getCell(cols[0]).value,
+                row.getCell(cols[1]).value, row.getCell(cols[2]).value, `Sheet "${sheet.name}" baris ${rowNo}`);
+            }
+            break;
           }
-          const identity = `${district.kecamatan}|${matchedKelurahan}`.toLowerCase();
-          if (seen.has(identity)) {
-            problems.push(`Data ganda: ${matchedKelurahan}, Kecamatan ${district.kecamatan}. Baris duplikat dilewati.`);
-            continue;
-          }
-          seen.add(identity);
-          validRows.push({
-            kecamatan: district.kecamatan,
-            kelurahan: matchedKelurahan,
-            kw4: values[0], kw5: values[1], kw6: values[2],
-          });
         }
       }
 
+      const validRows = [...collected.values()];
       if (!validRows.length) {
-        throw new Error(`Tidak ada baris valid untuk diimpor. ${problems.slice(0, 5).join(" ")}`);
+        throw new Error(`Tidak ada baris valid yang dapat dikenali. Pastikan setiap blok memiliki judul "Wilayah / Nama Kecamatan" dan kolom KW 4, KW 5, KW 6, atau gunakan kolom Kecamatan, Kelurahan, KW 4, KW 5, KW 6. ${problems.slice(0, 8).join(" ")}`);
       }
+
       const { error: upsertError } = await supabase
         .from("rekap_kw_kelurahan")
         .upsert(validRows, { onConflict: "kecamatan,kelurahan" });
       if (upsertError) throw new Error(`Gagal menyimpan ke Supabase: ${upsertError.message}`);
-      setImportReport(`${validRows.length} data kelurahan berhasil disimpan atau diperbarui.${problems.length ? ` ${problems.length} baris dilewati. ${problems.slice(0, 5).join(" ")}` : ""}`);
+      setImportReport(`${validRows.length} data kelurahan berhasil disimpan atau diperbarui dari ${detectedBlocks} blok/tabel yang terdeteksi.${problems.length ? ` Catatan: ${problems.length} baris/entri dilewati. ${problems.slice(0, 6).join(" ")}` : ""}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "File Excel gagal diproses.");
     } finally {
@@ -348,7 +490,7 @@ export default function AdminUnmappedParcelsPage() {
             <label className="btn" htmlFor="parcel-excel-file"><Upload size={16} /> {importing ? "Memproses…" : "Pilih file Excel"}<input id="parcel-excel-file" type="file" accept=".xlsx,.xlsm" onChange={importExcel} disabled={importing} hidden /></label>
             <button type="button" className="btn secondary" onClick={downloadTemplate}><Download size={16} /> Unduh template Excel</button>
           </div>
-          <p className="parcel-admin-help">Format setiap sheet: <b>Wilayah / Nama Kecamatan</b>, <b>KW 4</b>, <b>KW 5</b>, <b>KW 6</b>, dan <b>Total</b>. Setiap baris berisi nama kelurahan. Total dihitung otomatis dari KW 4 + KW 5 + KW 6. Template menyediakan sheet untuk seluruh kecamatan di Kota Bitung. Data akan diperbarui jika kecamatan dan kelurahan sudah pernah diunggah.</p>
+          <p className="parcel-admin-help">Sistem dapat membaca beberapa susunan Excel: blok kecamatan berdampingan dalam satu sheet (seperti file rekap kamu), satu sheet per kecamatan, atau tabel dengan kolom Kecamatan, Kelurahan, KW 4, KW 5, dan KW 6. Nama kecamatan/kelurahan dikenali dengan pencocokan nama dan koreksi typo ringan. Jika data kelurahan yang sama muncul lebih dari sekali, kemunculan pertama dipakai dan duplikat dilaporkan. Data diperbarui berdasarkan pasangan kecamatan dan kelurahan.</p>
           {importReport && <div className="parcel-admin-alert success">{importReport}</div>}
         </section>
 
