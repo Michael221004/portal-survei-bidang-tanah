@@ -7,7 +7,6 @@ import { ArrowRight, Menu, X } from "lucide-react";
 const links = [
   { href: "/", label: "Beranda" },
   { href: "/pencarian", label: "Pencarian Bidang" },
-  { href: "/rekap-kw", label: "Rekap KW Kecamatan" },
 ];
 
 /** Titik pindah antara navigasi desktop dan panel mobile. Harus sama dengan breakpoint di globals.css. */
