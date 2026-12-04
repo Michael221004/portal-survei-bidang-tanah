@@ -45,31 +45,6 @@ const normalizeHeader = (value: unknown) =>
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
-const headerAliases: Record<string, string[]> = {
-  kecamatan: ["kecamatan", "nama_kecamatan"],
-  kelurahan: ["kelurahan", "desa", "desa_kelurahan", "nama_kelurahan"],
-  land_area: ["land_area", "luas", "luas_tanah", "luas_bidang", "luas_m2", "luas_bukan_luas_peta"],
-  measurement_year: ["measurement_year", "tahun", "tahun_pembuatan", "tahun_surat_ukur", "tahun_ukur"],
-  kw: ["kw", "kualitas_data"],
-  first_owner: ["first_owner", "pemilik_pertama"],
-  last_owner: ["last_owner", "pemilik_akhir", "owner_name", "nama_pemilik", "nama", "pemilik"],
-  is_mapped: ["is_mapped", "sudah_dipetakan", "status_pemetaan"],
-};
-
-function getCell(row: ExcelJS.Row, headers: Map<string, number>, key: string) {
-  const index = headers.get(key);
-  if (!index) return null;
-  const value = row.getCell(index).value;
-  if (value && typeof value === "object" && "text" in value) return (value as { text: string }).text;
-  if (value && typeof value === "object" && "result" in value) return (value as { result: unknown }).result;
-  return value;
-}
-
-function parseBoolean(value: unknown) {
-  const v = String(value ?? "").trim().toLowerCase();
-  return ["true", "1", "ya", "yes", "sudah", "dipetakan"].includes(v);
-}
-
 export default function AdminUnmappedParcelsPage() {
   const [session, setSession] = useState<any>(null);
   const [authorized, setAuthorized] = useState(false);
@@ -223,25 +198,28 @@ export default function AdminUnmappedParcelsPage() {
 
   async function downloadTemplate() {
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("Data Bidang");
-    sheet.columns = [
-      { header: "kecamatan", key: "kecamatan", width: 22 },
-      { header: "kelurahan", key: "kelurahan", width: 26 },
-      { header: "luas_tanah", key: "land_area", width: 16 },
-      { header: "tahun_pembuatan", key: "measurement_year", width: 20 },
-      { header: "kw", key: "kw", width: 8 },
-      { header: "pemilik_pertama", key: "first_owner", width: 28 },
-      { header: "pemilik_akhir", key: "last_owner", width: 28 },
-      { header: "sudah_dipetakan", key: "is_mapped", width: 20 },
-    ];
-    sheet.addRow({ kecamatan: "Madidir", kelurahan: "Madidir Ure", land_area: 120.5, measurement_year: 2018, kw: 5, first_owner: "Contoh Pemilik Pertama", last_owner: "Contoh Pemilik Akhir", is_mapped: "tidak" });
-    sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-    sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF15304B" } };
-    sheet.views = [{ state: "frozen", ySplit: 1 }];
+    for (const area of wilayahBitung) {
+      const sheet = workbook.addWorksheet(area.kecamatan.slice(0, 31));
+      sheet.columns = [
+        { header: `Wilayah / ${area.kecamatan}`, key: "kelurahan", width: 30 },
+        { header: "KW 4", key: "kw4", width: 14 },
+        { header: "KW 5", key: "kw5", width: 14 },
+        { header: "KW 6", key: "kw6", width: 14 },
+        { header: "Total", key: "total", width: 14 },
+      ];
+      area.kelurahan.forEach((kelurahan) => sheet.addRow({
+        kelurahan, kw4: 0, kw5: 0, kw6: 0,
+        total: { formula: `SUM(B${sheet.rowCount + 1}:D${sheet.rowCount + 1})` },
+      }));
+      sheet.getRow(1).font = { bold: true, color: { argb: "FF102E48" } };
+      sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF5A9BD0" } };
+      sheet.views = [{ state: "frozen", ySplit: 1 }];
+      sheet.autoFilter = { from: "A1", to: `E${sheet.rowCount}` };
+    }
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = "Template-Impor-Bidang-Tanah-SIMPATI.xlsx"; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = "Template-Rekap-KW-Kelurahan-SIMPATI.xlsx"; a.click();
     URL.revokeObjectURL(url);
   }
 
@@ -254,73 +232,87 @@ export default function AdminUnmappedParcelsPage() {
       if (!/\.(xlsx|xlsm)$/i.test(file.name)) throw new Error("Gunakan file Excel .xlsx atau .xlsm.");
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
-      const sheet = workbook.worksheets[0];
-      if (!sheet || sheet.rowCount < 2) throw new Error("Sheet pertama kosong atau tidak memiliki baris data.");
-      const headerRow = sheet.getRow(1);
-      const headers = new Map<string, number>();
-      headerRow.eachCell((cell, col) => {
-        const normalized = normalizeHeader(cell.value);
-        for (const [key, aliases] of Object.entries(headerAliases)) {
-          if (aliases.includes(normalized)) headers.set(key, col);
-        }
-      });
-      if (!headers.has("kelurahan")) throw new Error("Kolom kelurahan wajib ada. Gunakan template Excel SIMPATI.");
-      const validRows: Array<Omit<Parcel, "id" | "created_at">> = [];
+      const validRows: Array<{ kecamatan: string; kelurahan: string; kw4: number; kw5: number; kw6: number }> = [];
       const problems: string[] = [];
-      for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
-        const row = sheet.getRow(rowNumber);
-        if (!row.hasValues) continue;
-        const kelurahan = String(getCell(row, headers, "kelurahan") ?? "").trim();
-        if (!kelurahan) { problems.push(`Baris ${rowNumber}: kelurahan kosong.`); continue; }
-        const matchedArea = wilayahBitung.find((w) => w.kelurahan.some((k) => k.toLowerCase() === kelurahan.toLowerCase()));
-        if (!matchedArea) { problems.push(`Baris ${rowNumber}: kelurahan "${kelurahan}" tidak ditemukan dalam daftar wilayah.`); continue; }
-        const providedKecamatan = String(getCell(row, headers, "kecamatan") ?? "").trim();
-        if (providedKecamatan && providedKecamatan.toLowerCase() !== matchedArea.kecamatan.toLowerCase()) {
-          problems.push(`Baris ${rowNumber}: kecamatan tidak cocok dengan kelurahan ${kelurahan}.`); continue;
-        }
-        const rawArea = getCell(row, headers, "land_area");
-        const areaText = String(rawArea ?? "").trim().replace(/\s/g, "").replace(",", ".");
-        const area = areaText ? Number(areaText) : null;
-        if (area !== null && (!Number.isFinite(area) || area < 0)) { problems.push(`Baris ${rowNumber}: luas tanah tidak valid.`); continue; }
-        const rawYear = getCell(row, headers, "measurement_year");
-        const yearText = String(rawYear ?? "").trim();
-        const year = yearText ? Number(yearText) : null;
-        if (year !== null && (!Number.isInteger(year) || year < 1800 || year > 2100)) { problems.push(`Baris ${rowNumber}: tahun pembuatan tidak valid.`); continue; }
-        const rawKw = String(getCell(row, headers, "kw") ?? "").trim().replace(/^kw\s*/i, "");
-        const kw = rawKw ? Number(rawKw) : null;
-        if (kw !== null && (!Number.isInteger(kw) || kw < 1 || kw > 6)) { problems.push(`Baris ${rowNumber}: KW harus angka 1–6.`); continue; }
-        const lastOwner = String(getCell(row, headers, "last_owner") ?? "").trim() || null;
-        validRows.push({
-          kecamatan: matchedArea.kecamatan, kelurahan: matchedArea.kelurahan.find((k) => k.toLowerCase() === kelurahan.toLowerCase())!,
-          land_area: area, measurement_year: year,
-          kw, first_owner: String(getCell(row, headers, "first_owner") ?? "").trim() || null,
-          last_owner: lastOwner, owner_name: lastOwner,
-          is_mapped: parseBoolean(getCell(row, headers, "is_mapped")),
+      const seen = new Set<string>();
+
+      for (const sheet of workbook.worksheets) {
+        if (sheet.rowCount < 2) continue;
+        const header = String(sheet.getRow(1).getCell(1).value ?? "").trim();
+        const matchHeader = header.match(/wilayah\s*\/\s*(.+)$/i);
+        const sheetDistrict = wilayahBitung.find((w) =>
+          w.kecamatan.toLowerCase() === sheet.name.trim().toLowerCase()
+        );
+        const headerDistrictName = matchHeader?.[1].trim() ?? "";
+        const normalizedDistrictName = headerDistrictName.toLowerCase().replace(/[^a-z]/g, "");
+        const headerDistrict = wilayahBitung.find((w) => {
+          const normalized = w.kecamatan.toLowerCase().replace(/[^a-z]/g, "");
+          return normalized === normalizedDistrictName ||
+            (normalizedDistrictName === "artembaga" && normalized === "aertembaga");
         });
-      }
-      if (validRows.length === 0) {
-        setImportReport(`Tidak ada data yang dapat diimpor. ${problems.slice(0, 8).join(" ")}`);
-      } else {
-        let inserted = 0;
-        for (let i = 0; i < validRows.length; i += 100) {
-          const batch = validRows.slice(i, i + 100);
-          const { error: insertError } = await supabase.from("unmapped_land_parcels").insert(batch);
-          if (insertError) throw new Error(`Gagal menyimpan batch data: ${insertError.message}. ${inserted} baris sebelumnya sudah tersimpan.`);
-          inserted += batch.length;
+        const district = headerDistrict ?? sheetDistrict;
+        if (!district) {
+          problems.push(`Sheet "${sheet.name}": kecamatan tidak dikenali. Gunakan nama sheet kecamatan atau judul "Wilayah / Nama Kecamatan".`);
+          continue;
         }
-        await loadRows();
-        setImportReport(`${inserted} baris berhasil diimpor.${problems.length ? ` ${problems.length} baris dilewati karena kesalahan. Contoh: ${problems.slice(0, 6).join(" ")}` : " Semua baris valid."}`);
+
+        const headers = new Map<string, number>();
+        sheet.getRow(1).eachCell((cell, col) => {
+          const normalized = normalizeHeader(cell.value);
+          if (["kw4", "kw_4"].includes(normalized)) headers.set("kw4", col);
+          if (["kw5", "kw_5"].includes(normalized)) headers.set("kw5", col);
+          if (["kw6", "kw_6"].includes(normalized)) headers.set("kw6", col);
+        });
+        if (!headers.has("kw4") || !headers.has("kw5") || !headers.has("kw6")) {
+          problems.push(`Sheet "${sheet.name}": kolom KW 4, KW 5, dan KW 6 wajib tersedia.`);
+          continue;
+        }
+
+        for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber++) {
+          const row = sheet.getRow(rowNumber);
+          if (!row.hasValues) continue;
+          const kelurahanInput = String(row.getCell(1).value ?? "").trim();
+          if (!kelurahanInput) continue;
+          const matchedKelurahan = district.kelurahan.find((name) =>
+            name.toLowerCase() === kelurahanInput.toLowerCase()
+          ) ?? kelurahanInput;
+          const values = (["kw4", "kw5", "kw6"] as const).map((key) => {
+            const raw = row.getCell(headers.get(key)!).value;
+            const value = raw == null || String(raw).trim() === "" ? 0 : Number(String(raw).replace(/\s/g, "").replace(",", "."));
+            return value;
+          });
+          if (values.some((value) => !Number.isInteger(value) || value < 0)) {
+            problems.push(`Sheet "${sheet.name}", baris ${rowNumber}: jumlah KW harus bilangan bulat nol atau lebih.`);
+            continue;
+          }
+          const identity = `${district.kecamatan}|${matchedKelurahan}`.toLowerCase();
+          if (seen.has(identity)) {
+            problems.push(`Data ganda: ${matchedKelurahan}, Kecamatan ${district.kecamatan}. Baris duplikat dilewati.`);
+            continue;
+          }
+          seen.add(identity);
+          validRows.push({
+            kecamatan: district.kecamatan,
+            kelurahan: matchedKelurahan,
+            kw4: values[0], kw5: values[1], kw6: values[2],
+          });
+        }
       }
+
+      if (!validRows.length) {
+        throw new Error(`Tidak ada baris valid untuk diimpor. ${problems.slice(0, 5).join(" ")}`);
+      }
+      const { error: upsertError } = await supabase
+        .from("rekap_kw_kelurahan")
+        .upsert(validRows, { onConflict: "kecamatan,kelurahan" });
+      if (upsertError) throw new Error(`Gagal menyimpan ke Supabase: ${upsertError.message}`);
+      setImportReport(`${validRows.length} data kelurahan berhasil disimpan atau diperbarui.${problems.length ? ` ${problems.length} baris dilewati. ${problems.slice(0, 5).join(" ")}` : ""}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Terjadi kesalahan saat membaca file Excel.");
+      setError(e instanceof Error ? e.message : "File Excel gagal diproses.");
     } finally {
       setImporting(false);
     }
   }
-
-  if (checking) return <main className="parcel-admin-page"><div className="parcel-admin-container">Memeriksa akses administrator…</div></main>;
-  if (!session) return <main className="parcel-admin-page"><div className="parcel-admin-container"><h1>Silakan masuk sebagai administrator</h1><p>Masuk melalui halaman admin SIMPATI terlebih dahulu.</p><Link className="btn" href="/admin">Buka halaman login admin</Link></div></main>;
-  if (!authorized) return <main className="parcel-admin-page"><div className="parcel-admin-container"><h1>Akses tidak tersedia</h1><p>{error || "Akun ini tidak memiliki hak administrator."}</p><Link className="btn secondary" href="/admin">Kembali ke dashboard</Link></div></main>;
 
   return (
     <main className="parcel-admin-page">
@@ -351,12 +343,12 @@ export default function AdminUnmappedParcelsPage() {
         </section>
 
         <section className="parcel-admin-card">
-          <div className="parcel-admin-card-title"><div><h2>Impor dari Excel</h2><p>Unggah file .xlsx. Data akan diperiksa sebelum dimasukkan ke Supabase.</p></div></div>
+          <div className="parcel-admin-card-title"><div><h2>Impor rekap KW dari Excel</h2><p>Unggah data jumlah KW 4, KW 5, dan KW 6 untuk setiap kelurahan.</p></div></div>
           <div className="parcel-import-actions">
             <label className="btn" htmlFor="parcel-excel-file"><Upload size={16} /> {importing ? "Memproses…" : "Pilih file Excel"}<input id="parcel-excel-file" type="file" accept=".xlsx,.xlsm" onChange={importExcel} disabled={importing} hidden /></label>
             <button type="button" className="btn secondary" onClick={downloadTemplate}><Download size={16} /> Unduh template Excel</button>
           </div>
-          <p className="parcel-admin-help">Kolom yang dikenali: <b>kecamatan</b>, <b>kelurahan</b>, <b>tahun_pembuatan</b>, <b>luas_tanah</b>, <b>kw</b> (4–6), <b>pemilik_pertama</b>, <b>pemilik_akhir</b>, dan <b>sudah_dipetakan</b>. Kolom kelurahan wajib; kecamatan akan dicocokkan otomatis dari daftar SIMPATI. Data dimulai dari baris kedua.</p>
+          <p className="parcel-admin-help">Format setiap sheet: <b>Wilayah / Nama Kecamatan</b>, <b>KW 4</b>, <b>KW 5</b>, <b>KW 6</b>, dan <b>Total</b>. Setiap baris berisi nama kelurahan. Total dihitung otomatis dari KW 4 + KW 5 + KW 6. Template menyediakan sheet untuk seluruh kecamatan di Kota Bitung. Data akan diperbarui jika kecamatan dan kelurahan sudah pernah diunggah.</p>
           {importReport && <div className="parcel-admin-alert success">{importReport}</div>}
         </section>
 

@@ -44,9 +44,96 @@ function fetchRange(term: string, kelurahan: string, from: number, to: number, w
 
 const formatArea = (v: Parcel["land_area"]) => (v == null || v === "" ? "—" : `${Number(v).toLocaleString("id-ID")} m²`);
 
+type KWSummaryRow = {
+  kecamatan: string;
+  kelurahan: string;
+  kw4: number;
+  kw5: number;
+  kw6: number;
+};
+
+function KecamatanKWView() {
+  const [rows, setRows] = useState<KWSummaryRow[]>([]);
+  const [kecamatan, setKecamatan] = useState("");
+  const [kw, setKw] = useState<"kw4" | "kw5" | "kw6">("kw4");
+  const [keyword, setKeyword] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!isConfigured) {
+        setError("Koneksi database belum dikonfigurasi.");
+        setLoading(false);
+        return;
+      }
+      const { data, error: queryError } = await supabase
+        .from("rekap_kw_kelurahan")
+        .select("kecamatan,kelurahan,kw4,kw5,kw6")
+        .order("kecamatan")
+        .order("kelurahan");
+      if (!active) return;
+      if (queryError) setError("Data rekap KW belum tersedia. Silakan hubungi administrator SIMPATI.");
+      else setRows((data ?? []) as KWSummaryRow[]);
+      setLoading(false);
+    }
+    load();
+    return () => { active = false; };
+  }, []);
+
+  const filtered = rows.filter((row) =>
+    (!kecamatan || row.kecamatan === kecamatan) &&
+    (!keyword || row.kelurahan.toLowerCase().includes(keyword.trim().toLowerCase()))
+  );
+  const total = filtered.reduce((sum, row) => sum + Number(row[kw] || 0), 0);
+  const kwLabel = kw === "kw4" ? "KW 4" : kw === "kw5" ? "KW 5" : "KW 6";
+
+  return (
+    <section className="unmapped-card kw-public-card">
+      <span className="unmapped-kicker">Informasi rekapitulasi bidang tanah</span>
+      <h2>Jumlah KW Berdasarkan Kelurahan</h2>
+      <p className="cari-sub">Pilih jenis KW dan kecamatan untuk melihat jumlah data pada setiap kelurahan.</p>
+      <div className="kw-public-controls">
+        <div className="kw-type-tabs" role="group" aria-label="Pilih jenis KW">
+          <button type="button" className={kw === "kw4" ? "active" : ""} onClick={() => setKw("kw4")}>KW 4</button>
+          <button type="button" className={kw === "kw5" ? "active" : ""} onClick={() => setKw("kw5")}>KW 5</button>
+          <button type="button" className={kw === "kw6" ? "active" : ""} onClick={() => setKw("kw6")}>KW 6</button>
+        </div>
+        <select className="search-select" value={kecamatan} onChange={(e) => setKecamatan(e.target.value)} aria-label="Pilih kecamatan">
+          <option value="">Semua kecamatan</option>
+          {wilayahBitung.map((area) => <option key={area.kecamatan} value={area.kecamatan}>{area.kecamatan}</option>)}
+        </select>
+        <input className="kw-public-search" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Cari kelurahan…" aria-label="Cari kelurahan" />
+      </div>
+      <div className="kw-public-total"><span>Total {kwLabel}{kecamatan ? ` Kecamatan ${kecamatan}` : " yang ditampilkan"}</span><strong>{total.toLocaleString("id-ID")}</strong></div>
+      {error && <div className="unmapped-alert cari-alert">{error}</div>}
+      {loading ? <p className="kw-public-loading"><LoaderCircle className="spin" size={16} /> Memuat rekap KW…</p> :
+        <div className="kw-public-table-wrap">
+          <table className="kw-public-table">
+            <thead><tr><th>Wilayah / Kelurahan</th><th>{kwLabel}</th><th>Total KW 4–6</th></tr></thead>
+            <tbody>
+              {filtered.map((row) => (
+                <tr key={`${row.kecamatan}-${row.kelurahan}`}>
+                  <th scope="row"><span>{row.kelurahan}</span><small>Kecamatan {row.kecamatan}</small></th>
+                  <td>{Number(row[kw] || 0).toLocaleString("id-ID")}</td>
+                  <td>{(Number(row.kw4 || 0) + Number(row.kw5 || 0) + Number(row.kw6 || 0)).toLocaleString("id-ID")}</td>
+                </tr>
+              ))}
+              {!filtered.length && <tr><td colSpan={3}>{rows.length ? "Kelurahan tidak ditemukan." : "Belum ada rekap KW yang diunggah administrator."}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      }
+      <p className="unmapped-note">Jumlah ditampilkan berdasarkan rekap terbaru yang diunggah administrator SIMPATI.</p>
+    </section>
+  );
+}
+
 function SearchContent() {
   const params = useSearchParams();
   const [input, setInput] = useState("");
+  const [showKW, setShowKW] = useState(false);
   const [kelurahan, setKelurahan] = useState(() => {
     const initial = params.get("kelurahan") ?? "";
     return wilayahBitung.some((w) => (w.kelurahan as readonly string[]).includes(initial)) ? initial : "";
@@ -139,6 +226,12 @@ function SearchContent() {
     <main className="unmapped-page"><div className="unmapped-container">
       <Link href="/" className="unmapped-back"><ArrowLeft size={16} /> Kembali ke Beranda</Link>
 
+      <div className="search-view-switch" role="tablist" aria-label="Jenis informasi">
+        <button type="button" role="tab" aria-selected={!showKW} className={!showKW ? "active" : ""} onClick={() => setShowKW(false)}>Cari bidang tanah</button>
+        <button type="button" role="tab" aria-selected={showKW} className={showKW ? "active" : ""} onClick={() => setShowKW(true)}>Lihat jumlah KW per kelurahan</button>
+      </div>
+
+      {!showKW ? <>
       <section className="cari-card">
         <span className="unmapped-kicker">Informasi bidang tanah</span>
         <h1>Cari Bidang Tanah Belum Terpetakan</h1>
@@ -185,6 +278,7 @@ function SearchContent() {
         {rows.length < total && !loading && <button type="button" className="btn secondary search-more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Tampilkan lebih banyak</button>}
         <p className="unmapped-note">Informasi ditampilkan sesuai data yang dimasukkan dan diverifikasi administrator SIMPATI.</p>
       </section> : <p className="cari-empty">Ketik minimal {MIN_CHARS} huruf nama pemilik untuk menampilkan informasi.</p>}
+      </> : <KecamatanKWView />}
     </div></main>
   );
 }

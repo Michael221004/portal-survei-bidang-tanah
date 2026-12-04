@@ -659,3 +659,30 @@ a.info-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(21
   .metrics-three > div { padding: 24px 20px 26px 0; }
   .metrics-three > div + div { padding-left: 22px; border-top: 0; border-left: 1px solid var(--line-strong); }
 }
+
+
+/* Tampilan rekap KW kelurahan di halaman pencarian */
+.search-view-switch{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.search-view-switch button{border:1px solid #d7dfe6;background:#fff;color:#24445f;border-radius:9px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}
+.search-view-switch button.active{background:#173b59;color:#fff;border-color:#173b59}
+.kw-public-card{padding:26px}
+.kw-public-card h2{font-size:25px;color:#173b59;margin:8px 0}
+.kw-public-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 16px}
+.kw-type-tabs{display:flex;gap:5px;padding:4px;background:#edf2f6;border-radius:10px}
+.kw-type-tabs button{border:0;border-radius:7px;padding:9px 15px;background:transparent;color:#31536e;font-weight:800;cursor:pointer}
+.kw-type-tabs button.active{background:#173b59;color:#fff;box-shadow:0 2px 7px rgba(20,45,67,.15)}
+.kw-public-controls .search-select,.kw-public-search{min-height:42px;border:1px solid #d5dde4;border-radius:9px;padding:9px 12px;background:#fff;color:#173b59;font:inherit}
+.kw-public-search{flex:1;min-width:180px}
+.kw-public-total{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f0f5f8;border-left:4px solid #5a9bd0;padding:14px 16px;border-radius:8px;margin:16px 0}
+.kw-public-total span{color:#536b7e;font-weight:650}.kw-public-total strong{font-size:24px;color:#173b59}
+.kw-public-table-wrap{overflow-x:auto;border:1px solid #dce3e9;border-radius:10px}
+.kw-public-table{width:100%;border-collapse:collapse;min-width:470px}
+.kw-public-table th,.kw-public-table td{padding:13px 16px;border-bottom:1px solid #e6ebef;text-align:center}
+.kw-public-table thead th{background:#5a9bd0;color:#102e48;font-weight:800}
+.kw-public-table thead th:first-child,.kw-public-table tbody th{text-align:left}
+.kw-public-table tbody th{font-weight:750;color:#24445f;background:#fbfcfd}
+.kw-public-table tbody th small{display:block;font-weight:500;color:#718294;margin-top:3px}
+.kw-public-table tbody td{font-variant-numeric:tabular-nums}
+.kw-public-table tbody tr:last-child>*{border-bottom:0}
+.kw-public-loading{display:flex;align-items:center;gap:8px;padding:18px;color:#617589}
+@media(max-width:640px){.search-view-switch{display:grid;grid-template-columns:1fr}.search-view-switch button{width:100%}.kw-public-card{padding:18px}.kw-public-controls{align-items:stretch;flex-direction:column}.kw-type-tabs{display:grid;grid-template-columns:repeat(3,1fr)}.kw-public-controls .search-select,.kw-public-search{width:100%;box-sizing:border-box}.kw-public-total strong{font-size:21px}}
