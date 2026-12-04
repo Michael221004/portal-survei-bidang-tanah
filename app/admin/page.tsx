@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
   MapPinned,
+  Table2,
   Menu,
   RefreshCw,
   Search,
@@ -354,6 +355,14 @@ export default function AdminPage() {
           >
             <MapPinned size={18} />
             <span>Kelola Bidang Tanah</span>
+          </Link>
+          <Link
+            href="/admin/rekap-kw"
+            className="side-link"
+            onClick={() => setMenuOpen(false)}
+          >
+            <Table2 size={18} />
+            <span>Rekap KW Kecamatan</span>
           </Link>
 
           <a
