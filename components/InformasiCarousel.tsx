@@ -26,12 +26,13 @@ export default function InformasiCarousel({ items }: { items: InformasiItem[] })
         {items.map((item) => {
           const body = (
             <>
-              <div className="info-card-media" style={item.image ? { backgroundImage: `url(${item.image})` } : undefined}>
-                {!item.image && <img src="/logo-simpati-bpn.png" alt="" width={56} height={56} />}
-                <span className="info-card-tag">{item.category}</span>
+              <div className={`info-card-media${item.fit === "contain" ? " is-contain" : ""}`}>
+                {item.image
+                  ? <img src={item.image} alt={item.imageAlt ?? item.title} width={1200} height={800} loading="lazy" decoding="async" />
+                  : <img className="info-card-placeholder" src="/logo-simpati-bpn.png" alt="" width={56} height={56} />}
               </div>
               <div className="info-card-body">
-                {item.date && <time>{item.date}</time>}
+                <span className="info-card-tag">{item.category}{item.date ? ` · ${item.date}` : ""}</span>
                 <h3>{item.title}</h3>
                 <p>{item.summary}</p>
                 {item.href && <span className="info-card-more">Selengkapnya <ArrowUpRight size={15} /></span>}

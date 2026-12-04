@@ -128,6 +128,9 @@ export default async function Home() {
           <div className="container split">
             <div className="split-head">
               <h2>Latar belakang dan arah perubahan</h2>
+              <figure className="about-figure">
+                <img src="/kantah-simpati.webp" alt="SIMPATI adalah program layanan dari Kantor Pertanahan Kota Bitung" width={1200} height={1152} loading="lazy" decoding="async" />
+              </figure>
             </div>
             <div className="split-body">
               <p className="lead-text">
