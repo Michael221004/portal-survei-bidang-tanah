@@ -387,7 +387,6 @@ export default async function Home() {
                   <a href="https://www.facebook.com/atrbpnbitung" target="_blank" rel="noreferrer"><Facebook size={18} /> Facebook <span>atrbpnbitung</span></a>
                   <a href="https://www.youtube.com/results?search_query=Kantah+Bitung" target="_blank" rel="noreferrer"><Youtube size={18} /> YouTube <span>Kantah Bitung</span></a>
                 </div>
-                <p className="contact-note">Tautan YouTube membuka hasil pencarian kanal “Kantah Bitung”.</p>
               </div>
             </div>
           </div>
