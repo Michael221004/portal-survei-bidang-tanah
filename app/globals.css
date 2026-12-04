@@ -162,15 +162,15 @@ p { margin: 0; }
 @media (min-width: 640px) {
   .hero-links { flex-direction: row; align-items: center; gap: 28px; }
   .hero-primary-link { justify-content: flex-start; }
-  .hero-index-inner { grid-template-columns: repeat(3, 1fr); }
-  .hero-index a { min-height: 56px; padding: 8px 20px; }
-  .hero-index a:first-child { padding-left: 0; }
-  .hero-index a + a { border-top: 0; border-left: 1px solid rgba(255, 255, 255, .14); }
 }
 @media (min-width: 900px) {
   .home-hero-grid { grid-template-columns: minmax(0, 1fr) 280px; gap: 80px; align-items: end; padding: 72px 0 64px; }
   .hero-lead { font-size: 16px; }
   .hero-focus { border-top: 0; border-left: 3px solid var(--gold); padding: 4px 0 4px 22px; }
+  .hero-index-inner { grid-template-columns: repeat(5, 1fr); }
+  .hero-index a { min-height: 56px; padding: 8px 16px; }
+  .hero-index a:first-child { padding-left: 0; }
+  .hero-index a + a { border-top: 0; border-left: 1px solid rgba(255, 255, 255, .14); }
 }
 
 /* Seksi: judul di kiri, isi di kanan (asimetris), dipisah garis tipis */
@@ -649,3 +649,13 @@ a.info-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(21
 .about-figure { margin: 22px 0 0; max-width: 340px; }
 .about-figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
 @media (min-width: 900px) { .about-figure { margin-top: 28px; } }
+
+/* ===== Revisi: strip angka tiga kolom (Mengapa KW 4, 5, 6) ===== */
+.metrics-three { grid-template-columns: 1fr; margin-bottom: 20px; }
+.metrics-three > div, .metrics-three > div + div { padding: 18px 0 20px; border-left: 0; }
+.metrics-three > div + div { border-top: 1px solid var(--line-strong); }
+@media (min-width: 768px) {
+  .metrics-three { grid-template-columns: repeat(3, 1fr); }
+  .metrics-three > div { padding: 24px 20px 26px 0; }
+  .metrics-three > div + div { padding-left: 22px; border-top: 0; border-left: 1px solid var(--line-strong); }
+}

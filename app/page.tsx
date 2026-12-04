@@ -22,49 +22,85 @@ const innovations = [
   {
     number: "01",
     label: "Identifikasi",
-    title: "Klasterisasi data pertanahan KW 4, KW 5, dan KW 6",
+    title: "Klasterisasi hasil ekstraksi basis data KW 456",
     description:
-      "Identifikasi, inventarisasi, dan pengelompokan hasil ekstraksi basis data Kualitas Data KW 4, 5, dan 6 dari sistem Komputerisasi Kantor Pertanahan (KKP). Data disusun menurut wilayah dan potensi penyelesaian untuk menentukan prioritas penanganan.",
-    result: "Dari data yang tersebar menjadi daftar prioritas yang terarah.",
+      "Identifikasi, inventarisasi, dan klasterisasi hasil ekstraksi basis data Kualitas Data (KW) 4, 5, dan 6 dari Sistem Komputerisasi Kantor Pertanahan (KKP), disusun menurut kelurahan dan potensi penyelesaian untuk menentukan prioritas penanganan.",
+    result: "Hasilnya: daftar klaster prioritas KW 456.",
   },
   {
     number: "02",
-    label: "Kolaborasi",
-    title: "Kolaborasi Kantor Pertanahan, perangkat kelurahan, dan masyarakat",
+    label: "Teknologi",
+    title: "Platform digital berbagi data",
     description:
-      "Transformasi berbagi basis data melalui E-Form SIMPATI BITUNG, Barcode/QR Code, Google Spreadsheets, dan WhatsApp, agar pertukaran informasi antarpihak berlangsung lebih cepat, transparan, dan akuntabel.",
-    result: "Satu alur koordinasi bagi para pihak yang terlibat.",
+      "Transformasi berbagi basis data melalui E-Form SIMPATI BITUNG, Barcode/QR Code, Google Spreadsheets, dan WhatsApp, agar pertukaran data antarpihak berlangsung lebih cepat, transparan, dan akuntabel.",
+    result: "Hasilnya: platform digital SIMPATI BITUNG.",
   },
   {
     number: "03",
-    label: "Pemutakhiran data",
-    title: "Pemetaan partisipatif dan tindak lanjut Daftar K4.2",
+    label: "Kapasitas",
+    title: "Pelatihan internal dan sosialisasi",
     description:
-      "Optimalisasi data tekstual dan spasial dengan pendampingan masyarakat dan perangkat kelurahan, disertai validasi. Data yang belum dapat dipetakan atau belum memenuhi kriteria validasi ditindaklanjuti melalui Daftar K4.2 bersama pemerintah setempat.",
-    result: "Pengetahuan lokasi dari masyarakat menjadi bagian proses validasi.",
+      "Pelatihan internal bagi pegawai Kantor Pertanahan serta sosialisasi kepada pemerintah kelurahan, perangkat lingkungan, tokoh masyarakat, dan masyarakat pemegang hak atas tanah.",
+    result: "Hasilnya: SDM dan pemangku kepentingan siap terlibat.",
+  },
+  {
+    number: "04",
+    label: "Partisipasi",
+    title: "Pemetaan partisipatif",
+    description:
+      "Optimalisasi data tekstual dan spasial untuk percepatan pemetaan, dengan pendampingan masyarakat atau perangkat kelurahan yang menunjukkan letak dan batas bidang tanah.",
+    result: "Hasilnya: bidang KW 456 ter-plotting dan tervalidasi.",
+  },
+  {
+    number: "05",
+    label: "Tindak lanjut",
+    title: "Tindak lanjut Daftar K4.2",
+    description:
+      "Akselerasi penanganan data yang masih belum terpetakan atau belum valid (Daftar K4.2) dan telah disepakati bersama pemerintah setempat, secara yuridis dan fisik melalui penonaktifan sementara pada Sistem KKP.",
+    result: "Hasilnya: kepastian penanganan data yang tidak valid.",
   },
 ] as const;
 
 const tools = [
-  ["E-Form SIMPATI BITUNG", "Pengumpulan informasi bidang tanah secara digital."],
-  ["Barcode / QR Code", "Akses cepat menuju kanal informasi dan formulir."],
-  ["Google Spreadsheets", "Berbagi basis data dan pemantauan capaian kegiatan."],
-  ["WhatsApp", "Koordinasi, sosialisasi, dan komunikasi antarpihak."],
+  ["E-Form SIMPATI BITUNG", "Pengumpulan data bidang tanah secara digital, termasuk melengkapi data yuridis."],
+  ["Barcode / QR Code", "Akses sederhana menuju E-Form dan panduan pengisian."],
+  ["Google Spreadsheets", "Berbagi basis data dan dashboard pemantauan capaian KW 456 secara real-time."],
+  ["WhatsApp", "Koordinasi, sosialisasi, notifikasi, dan jalur alternatif saat jaringan tidak stabil."],
 ] as const;
 
 const milestones = [
-  ["01", "Persiapan dan klasterisasi", "Minggu 1–2", "Koordinasi, pembentukan tim efektif, serta ekstraksi dan klasterisasi data KW 456 per kelurahan."],
-  ["02", "Pembangunan platform digital", "Minggu 3–4", "Perancangan E-Form, Barcode/QR, Google Spreadsheets, WhatsApp, dan uji alur berbagi data."],
-  ["03", "Pelatihan dan sosialisasi", "Minggu 5", "Pelatihan internal dan sosialisasi kepada kelurahan, perangkat lingkungan, tokoh, serta masyarakat."],
-  ["04", "Pemetaan partisipatif", "Minggu 6–7", "Pengumpulan informasi dan optimalisasi data tekstual maupun spasial dengan pendampingan."],
-  ["05", "Tindak lanjut Daftar K4.2", "Minggu 8", "Identifikasi data belum valid dan pembahasan penanganan bersama pemerintah setempat."],
-  ["06", "Monitoring dan evaluasi", "Pasca-implementasi", "Pemantauan capaian, evaluasi, survei kepuasan, dan penyusunan laporan."],
+  ["01", "Persiapan dan klasterisasi data", "Minggu 1–2", "Koordinasi dengan mentor (Kepala Kantor), pembentukan Tim Efektif (SK Kepala Kantor), serta ekstraksi dan klasterisasi basis data KW 456 dari KKP per kelurahan."],
+  ["02", "Pembangunan platform digital", "Minggu 3–4", "Perancangan E-Form, Barcode/QR, Google Spreadsheets, dan WhatsApp, serta uji coba alur berbagi data dan notifikasi."],
+  ["03", "Pelatihan internal dan sosialisasi", "Minggu 5", "Pelatihan internal pegawai dan sosialisasi ke kelurahan, perangkat lingkungan, tokoh, serta masyarakat."],
+  ["04", "Pemetaan partisipatif dan optimalisasi data", "Minggu 6–7", "Pengumpulan data lapangan via E-Form/QR, optimalisasi data tekstual dan spasial dengan pendampingan masyarakat/kelurahan, serta validasi dan integrasi ke basis data."],
+  ["05", "Tindak lanjut Daftar K4.2", "Minggu 8", "Identifikasi data belum valid, pembahasan dan kesepakatan dengan pemerintah setempat, serta penonaktifan sementara pada KKP sesuai ketentuan."],
+  ["06", "Monitoring, evaluasi, dan pelaporan", "Pasca-implementasi", "Monitoring capaian melalui dashboard, evaluasi dan survei kepuasan, serta penyusunan laporan."],
+] as const;
+
+const targets = [
+  ["Jangka pendek (0–2 bulan)", "Klasterisasi data KW 456 terlaksana, platform digital terbangun, pelatihan dan sosialisasi berjalan, data teroptimalkan melalui pemetaan partisipatif, serta tindak lanjut Daftar K4.2 terakselerasi."],
+  ["Jangka menengah (sampai akhir 2026)", "Pelaksanaan terkendali melalui monitoring, ground check untuk bidang yang datanya tidak valid, hasil penanganan K4.2 terintegrasi ke peta pendaftaran dan KKP, serta kualitas data dan Indeks Kepuasan Masyarakat meningkat."],
+  ["Jangka panjang (1–2 tahun)", "Terbentuknya early warning system, basis data geospasial pertanahan yang lengkap, akurat, dan mutakhir, serta layanan digital yang berkelanjutan menuju kebijakan Satu Peta (One Map Policy)."],
+] as const;
+
+const stakeholders = [
+  ["Masyarakat (pemegang hak)", "Menunjukkan letak dan batas bidang tanah serta mengisi data melalui E-Form/QR."],
+  ["Pemerintah kelurahan/kecamatan", "Menjadi saksi atau validator data dan fasilitator pemetaan partisipatif."],
+  ["Pemerintah Kota Bitung/Diskominfo", "Memberikan dukungan kebijakan dan teknologi."],
+  ["Tim Kantor Pertanahan", "Koordinator Survei dan Pemetaan (plotting dan validasi data spasial), Koordinator Penetapan Hak dan Pendaftaran (data yuridis dan Daftar K4.2), Tim IT/Admin (platform digital dan integrasi KKP), serta Layanan Pengaduan/CS (tindak lanjut masukan masyarakat)."],
 ] as const;
 
 const benefits = [
-  ["01", "Kepastian letak dan batas", "Membantu masyarakat memperoleh kepastian posisi spasial bidang tanah serta mengurangi potensi sengketa dan konflik batas."],
-  ["02", "Efisiensi dan akurasi data", "Mendukung perbaikan posisi, mengurangi tumpang tindih, dan mengoptimalkan waktu pencarian lokasi oleh petugas."],
-  ["03", "Dukungan Kota Lengkap dan layanan elektronik", "Mendorong peningkatan kualitas data KW 4, 5, dan 6, integrasi data, serta tata kelola pemerintahan berbasis data."],
+  ["01", "Kepastian hukum dan kepercayaan publik", "Masyarakat memperoleh kepastian letak dan batas bidang tanah dalam peta digital, sehingga potensi sengketa dan konflik batas berkurang. Keterlibatan langsung masyarakat dan perangkat kelurahan menumbuhkan transparansi dan kepercayaan pada layanan pertanahan."],
+  ["02", "Efisiensi operasional dan kualitas data", "Pemetaan partisipatif memperbaiki kesalahan posisi, tumpang tindih, dan ketidaksesuaian data, serta memangkas waktu pencarian lokasi bidang oleh petugas sehingga beban kerja lebih efisien dan terukur."],
+  ["03", "Akselerasi Kota Lengkap dan layanan elektronik", "Peningkatan kualitas data KW 4, 5, dan 6 menyempurnakan capaian Kota Lengkap secara spasial, memudahkan integrasi data pertanahan dan pemerintah daerah (integrasi NIB-NOP), serta mendukung One Map Policy dan layanan pertanahan elektronik."],
+] as const;
+
+/** Angka dari Bab II dokumen RAP (Monitoring Kualitas Data Spasial ATR/BPN). Sesuaikan bila ada pemutakhiran. */
+const kwFacts = [
+  ["22.086", "Bidang berkategori KW 456", "Menurut Monitoring Kualitas Data Spasial Bidang Tanah ATR/BPN"],
+  ["61.778", "Total bidang tanah terdaftar", "Di wilayah Kantor Pertanahan Kota Bitung"],
+  ["100%", "Wilayah terpetakan foto udara", "Dapat dijadikan referensi verifikasi dan koreksi data spasial"],
 ] as const;
 
 export default async function Home() {
@@ -101,11 +137,13 @@ export default async function Home() {
               <p className="hero-focus-text">Percepatan peningkatan kualitas data bidang tanah bersertipikat yang belum terpetakan atau belum valid pada sistem pertanahan.</p>
             </aside>
           </div>
-          <nav className="hero-index" aria-label="Tiga kelompok inovasi">
+          <nav className="hero-index" aria-label="Lima komponen inovasi">
             <div className="container hero-index-inner">
-              <a href="#inovasi-01"><b>01</b> Identifikasi</a>
-              <a href="#inovasi-02"><b>02</b> Kolaborasi</a>
-              <a href="#inovasi-03"><b>03</b> Pemutakhiran data</a>
+              <a href="#inovasi-01"><b>01</b> Klasterisasi</a>
+              <a href="#inovasi-02"><b>02</b> Platform digital</a>
+              <a href="#inovasi-03"><b>03</b> Sosialisasi</a>
+              <a href="#inovasi-04"><b>04</b> Pemetaan partisipatif</a>
+              <a href="#inovasi-05"><b>05</b> Tindak lanjut K4.2</a>
             </div>
           </nav>
         </section>
@@ -137,17 +175,45 @@ export default async function Home() {
                 SIMPATI BITUNG mendorong pergeseran dari proses yang internal-sentris menuju pemutakhiran data pertanahan yang kolaboratif, berbasis data, dan melibatkan masyarakat serta perangkat kelurahan.
               </p>
               <p>
-                Fokusnya adalah percepatan penanganan sertipikat yang belum terpetakan, khususnya data berkualitas KW 4, KW 5, dan KW 6 di Kantor Pertanahan Kota Bitung. Pelaksanaan dibagi menjadi tiga kelompok kerja yang saling menguatkan, dijelaskan pada bagian berikut.
+                Bidang tanah KW 4, KW 5, dan KW 6 adalah bidang yang secara administratif telah bersertipikat, tetapi belum memiliki representasi spasial yang valid dalam peta pertanahan digital. Fokus SIMPATI BITUNG adalah mempercepat penanganannya di Kantor Pertanahan Kota Bitung melalui lima komponen utama yang dijelaskan pada bagian berikut.
+              </p>
+              <p>
+                Kegiatan ini berkaitan dengan tugas dan fungsi Kantor Pertanahan dalam Pasal 21 Peraturan Menteri ATR/Kepala BPN Nomor 17 Tahun 2020, khususnya survei dan pemetaan serta modernisasi pelayanan pertanahan berbasis elektronik, dan berada dalam lingkup tugas Seksi Survei dan Pemetaan.
+              </p>
+              <p>
+                SIMPATI BITUNG merupakan adopsi dan adaptasi praktik baik dari studi lapangan di Kantor Pertanahan Kabupaten Jember, yang menunjukkan bahwa peningkatan kualitas data ditentukan juga oleh keterlibatan pemerintah kelurahan, masyarakat, dan pemangku kepentingan lainnya.
               </p>
             </div>
           </div>
         </section>
 
-        <section className="home-section section-warm" id="inovasi">
+        <section className="home-section section-warm" id="kondisi">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Mengapa KW 4, 5, dan 6 perlu dipercepat</h2>
+              <p>Bidang yang belum terpetakan secara valid menghambat pelayanan pertanahan dan pencapaian Kota Lengkap.</p>
+            </div>
+            <div className="split-body">
+              <dl className="portal-metrics metrics-three">
+                {kwFacts.map(([value, label, note]) => (
+                  <div key={label}><dt>{label}</dt><dd>{value}</dd><small>{note}</small></div>
+                ))}
+              </dl>
+              <p>
+                Kondisi ini umumnya disebabkan oleh pendaftaran tanah masa lalu yang berbasis dokumen manual, keterbatasan data koordinat pada sertipikat lama, belum optimalnya integrasi data analog ke sistem digital, perubahan kondisi fisik lapangan, serta keterbatasan sumber daya untuk validasi dan pemutakhiran data spasial.
+              </p>
+              <p>
+                Dampaknya terasa pada pemeliharaan data, peralihan hak, pemecahan atau penggabungan bidang, dan layanan informasi pertanahan, serta berpotensi menimbulkan tumpang tindih data, konflik batas, dan ketidakpastian lokasi bidang tanah.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-paper" id="inovasi">
           <div className="container split">
             <div className="split-head">
               <h2>Terobosan dan inovasi utama</h2>
-              <p>Tiga kelompok kerja yang menghubungkan penataan data, pemanfaatan teknologi, dan keterlibatan masyarakat.</p>
+              <p>Lima komponen utama yang menghubungkan penataan data, teknologi digital, dan keterlibatan masyarakat.</p>
             </div>
             <div className="split-body">
               <ol className="innovation-list">
@@ -167,7 +233,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="home-section section-paper" id="platform">
+        <section className="home-section section-warm" id="platform">
           <div className="container split">
             <div className="split-head">
               <h2>Teknologi sebagai penghubung, bukan penghalang</h2>
@@ -187,7 +253,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="home-section section-warm" id="alur">
+        <section className="home-section section-paper" id="alur">
           <div className="container split">
             <div className="split-head">
               <h2>Dari persiapan hingga evaluasi</h2>
@@ -207,11 +273,49 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="home-section section-paper section-benefit" id="manfaat">
+        <section className="home-section section-warm" id="target">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Target capaian</h2>
+              <p>Capaian jangka pendek, menengah, dan panjang disusun selaras dengan tujuan aksi perubahan.</p>
+            </div>
+            <div className="split-body">
+              <dl className="tool-list">
+                {targets.map(([name, text]) => (
+                  <div className="tool-row" key={name}>
+                    <dt>{name}</dt>
+                    <dd>{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-paper" id="pihak">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Para pihak yang terlibat</h2>
+              <p>Pemetaan partisipatif berjalan melalui kolaborasi antara Kantor Pertanahan, pemerintah kelurahan, dan masyarakat.</p>
+            </div>
+            <div className="split-body">
+              <dl className="tool-list">
+                {stakeholders.map(([name, text]) => (
+                  <div className="tool-row" key={name}>
+                    <dt>{name}</dt>
+                    <dd>{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-warm section-benefit" id="manfaat">
           <div className="container split">
             <div className="split-head">
               <h2>Manfaat yang dituju</h2>
-              <p>Manfaat aksi perubahan diarahkan pada kepastian, efisiensi, dan integrasi layanan pertanahan.</p>
+              <p>Pemetaan partisipatif dan pembersihan data memutus rantai birokrasi pemutakhiran data yang tidak efisien.</p>
             </div>
             <div className="split-body">
               <ol className="benefit-list">
@@ -227,7 +331,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="home-section section-warm" id="statistik">
+        <section className="home-section section-paper" id="statistik">
           <div className="container split">
             <div className="split-head">
               <h2>Aktivitas portal</h2>
@@ -238,6 +342,22 @@ export default async function Home() {
                 <div><dt>Kunjungan portal</dt><dd>{stats.visitors.toLocaleString("id-ID")}</dd><small>Total kunjungan yang tercatat</small></div>
                 <div><dt>Formulir masuk</dt><dd>{stats.submissions.toLocaleString("id-ID")}</dd><small>Pengiriman formulir melalui portal</small></div>
               </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-warm" id="profil">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Kantor Pertanahan Kota Bitung</h2>
+            </div>
+            <div className="split-body">
+              <p className="lead-text">
+                Unit pelaksana teknis Kementerian ATR/BPN di bawah Kantor Wilayah BPN Provinsi Sulawesi Utara, berlokasi di Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung.
+              </p>
+              <p>
+                Berkomitmen pada integritas, profesionalisme, dan transparansi, Kantor Pertanahan Kota Bitung meraih predikat Wilayah Bebas dari Korupsi (WBK) dari Kementerian PANRB pada 27 November 2023.
+              </p>
             </div>
           </div>
         </section>
@@ -256,7 +376,7 @@ export default async function Home() {
               <div className="contact-details">
                 <a className="contact-detail" href="tel:+6282114973779"><span className="contact-icon"><Phone size={20} /></span><span><b>Telepon</b><small>0821-1497-3779</small></span></a>
                 <a className="contact-detail" href="mailto:kot-bitung@atrbpn.go.id"><span className="contact-icon"><Mail size={20} /></span><span><b>Email</b><small>kot-bitung@atrbpn.go.id</small></span></a>
-                <div className="contact-detail"><span className="contact-icon"><MapPin size={20} /></span><span><b>Alamat</b><small>Jln. Stadion Dua Sudara, Kota Bitung</small></span></div>
+                <div className="contact-detail"><span className="contact-icon"><MapPin size={20} /></span><span><b>Alamat</b><small>Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung</small></span></div>
               </div>
               <div className="contact-social-block">
                 <h3>Media Sosial Kantah Kota Bitung</h3>
