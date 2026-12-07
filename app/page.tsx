@@ -136,7 +136,7 @@ export default async function Home() {
               <p className="hero-overline">Inovasi Pelayanan Pertanahan Kota Bitung</p>
               <h1>Data pertanahan yang lebih terhubung. Pemetaan yang lebih partisipatif.</h1>
               <p className="hero-lead">
-                <strong>SIMPATI BITUNG</strong> — Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung — merupakan upaya percepatan pemetaan bidang tanah terdaftar yang belum terpetakan melalui kolaborasi Kantor Pertanahan, pemerintah kelurahan, dan masyarakat dengan dukungan platform digital.
+                <strong>SIMPATI BITUNG</strong> (Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung) merupakan upaya percepatan pemetaan bidang tanah terdaftar yang belum terpetakan melalui kolaborasi Kantor Pertanahan, pemerintah kelurahan, dan masyarakat dengan dukungan platform digital.
               </p>
               <div className="hero-links">
                 <Link href="/form" className="hero-primary-link">Sampaikan informasi bidang <ArrowUpRight size={17} /></Link>
