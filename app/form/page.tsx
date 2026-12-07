@@ -188,7 +188,7 @@ export default function FormPage() {
     <>
       <PublicNavbar />
 
-      <main className="formwrap">
+      <main className="formwrap" id="isi-utama">
         <div className="container form-page-container">
           <div className="form-intro">
             <span className="section-kicker">Formulir partisipasi</span>

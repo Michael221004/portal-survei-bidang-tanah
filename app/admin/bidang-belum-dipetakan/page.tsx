@@ -376,13 +376,13 @@ export default function AdminUnmappedParcelsPage() {
           break;
         }
       }
-      if (!foundHeader) throw new Error("Header kolom Excel tidak dikenali. Pastikan baris judul memuat minimal satu nama kolom standar seperti Surat_Ukur, Luas, KW, Pemilik_Pertama, Pemilik_Akhir, atau Tahun.");
+      if (!foundHeader) throw new Error("Header Excel tidak dikenali. Minimal satu kolom data harus dikenali, misalnya Surat_Ukur, Luas, KW, Pemilik_Pertama, Pemilik_Akhir, atau Kolom 1.");
       if (!parsed.length) throw new Error("Tidak ada baris valid untuk diimpor. Periksa isi Excel dan laporan kesalahan.");
 
       // Hindari duplikat pada data yang sudah ada untuk kelurahan terpilih.
       const { data: existing, error: existingError } = await supabase.from("unmapped_land_parcels")
         .select("id,surat_ukur,first_owner,last_owner,land_area,measurement_year,kw").eq("kecamatan", detailKecamatan).eq("kelurahan", detailKelurahan);
-      if (existingError) throw new Error(`Tidak dapat memeriksa data tersimpan di database: ${existingError.message}`);
+      if (existingError) throw new Error(`Tidak dapat memeriksa data lama: ${existingError.message}. Pastikan migrasi SQL sudah dijalankan.`);
       const existingByKey = new Map<string, string>();
       (existing ?? []).forEach((r: any) => {
         if (r.surat_ukur) existingByKey.set(String(r.surat_ukur).toLowerCase().replace(/\s+/g, ""), String(r.id));
@@ -601,7 +601,7 @@ export default function AdminUnmappedParcelsPage() {
           <form className="parcel-admin-form" onSubmit={saveParcel}>
             <label>Kecamatan<select required value={form.kecamatan} onChange={(e) => setForm({ ...form, kecamatan: e.target.value, kelurahan: "" })}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
             <label>Kelurahan<select required value={form.kelurahan} disabled={!form.kecamatan} onChange={(e) => setForm({ ...form, kelurahan: e.target.value })}><option value="">Pilih kelurahan</option>{kelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
-            <label>Luas tertulis pada dokumen (m²)<input type="text" inputMode="decimal" placeholder="Contoh: 120,50" value={form.land_area} onChange={(e) => setForm({ ...form, land_area: e.target.value })} /></label>
+            <label>Luas (m²), bukan luas peta<input type="text" inputMode="decimal" placeholder="Contoh: 120,50" value={form.land_area} onChange={(e) => setForm({ ...form, land_area: e.target.value })} /></label>
             <label>Tahun pembuatan<input type="number" min="1800" max="2100" placeholder="Contoh: 2018" value={form.measurement_year} onChange={(e) => setForm({ ...form, measurement_year: e.target.value })} /></label>
             <label>KW<select value={form.kw} onChange={(e) => setForm({ ...form, kw: e.target.value })}><option value="">Pilih KW</option>{[4, 5, 6].map((n) => <option key={n} value={n}>KW {n}</option>)}</select></label>
             <label>Pemilik pertama<input type="text" placeholder="Nama pemilik pertama" value={form.first_owner} onChange={(e) => setForm({ ...form, first_owner: e.target.value })} /></label>

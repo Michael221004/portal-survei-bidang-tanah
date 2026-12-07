@@ -376,10 +376,7 @@ export default function AdminPage() {
           </a>
 
           {upcoming.map(({ label, icon: Icon }) => (
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
+            <div
               className="side-link side-link-disabled"
               key={label}
               title="Fitur dalam tahap pengembangan"
@@ -387,7 +384,7 @@ export default function AdminPage() {
               <Icon size={18} />
               <span>{label}</span>
               <span className="soon-label">Segera</span>
-            </button>
+            </div>
           ))}
         </nav>
 
