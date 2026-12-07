@@ -28,9 +28,14 @@
   --line-strong: #bdbcb1;
   --white: #ffffff;
 
-  --radius: 3px;
-  --header-h: 64px;
-  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+  --shadow-xs: 0 1px 2px rgba(16, 38, 56, 0.04);
+  --shadow-sm: 0 4px 14px rgba(16, 38, 56, 0.06);
+  --shadow-md: 0 12px 28px rgba(16, 38, 56, 0.09);
+  --header-h: 66px;
+  --font: "Plus Jakarta Sans", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (min-width: 768px) { :root { --header-h: 76px; } }
 
@@ -60,14 +65,15 @@ p { margin: 0; }
 @media (min-width: 768px) { .container { width: min(1160px, calc(100% - 64px)); } }
 
 /* 3. Tombol & kontrol ---------------------------------------------------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border: 1px solid var(--navy); border-radius: var(--radius); background: var(--navy); color: var(--white); font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; transition: background-color .15s ease, border-color .15s ease; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px; border: 1px solid var(--navy); border-radius: var(--radius); background: var(--navy); color: var(--white); font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; box-shadow: var(--shadow-xs); transition: transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:hover { background: var(--navy-deep); border-color: var(--navy-deep); }
 .btn.secondary { background: var(--white); color: var(--navy); border-color: var(--line-strong); }
 .btn.secondary:hover { background: var(--paper-2); border-color: var(--navy); }
 .btn.small { min-height: 42px; padding: 8px 14px; font-size: 14px; }
 
 /* 4. Header & navigasi publik ------------------------------------------- */
-.public-header { position: sticky; top: 0; z-index: 100; height: var(--header-h); background: var(--white); border-bottom: 3px solid var(--gold); }
+.public-header { position: sticky; top: 0; z-index: 100; height: var(--header-h); background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-xs); }
 .public-header-inner { width: min(1160px, calc(100% - 24px)); height: 100%; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 @media (min-width: 768px) { .public-header-inner { width: min(1160px, calc(100% - 64px)); gap: 20px; } }
 
@@ -138,15 +144,15 @@ p { margin: 0; }
 @media (min-width: 768px) { .institution-inner { flex-direction: row; justify-content: space-between; gap: 24px; padding: 10px 0; font-size: 13px; } }
 
 /* Hero */
-.home-hero { background: var(--navy); color: var(--white); }
-.home-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 44px 0 40px; }
+.home-hero { background: linear-gradient(155deg, var(--navy) 0%, #112941 62%, var(--navy-deep) 100%); color: var(--white); }
+.home-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 48px 0 44px; }
 .hero-overline { color: var(--gold); font-size: 14px; font-weight: 600; letter-spacing: .01em; }
 .home-hero h1 { max-width: 20ch; margin-top: 14px; color: var(--white); font-size: clamp(30px, 8vw, 60px); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
 .hero-lead { max-width: 62ch; margin-top: 20px; color: #d3dde4; font-size: 15px; line-height: 1.75; }
 .hero-lead strong { color: var(--white); }
 .hero-links { display: flex; flex-direction: column; align-items: stretch; gap: 18px; margin-top: 28px; }
-.hero-primary-link { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 12px 20px; border-radius: var(--radius); background: var(--brick); color: var(--white); font-size: 15px; font-weight: 600; }
-.hero-primary-link:hover { background: var(--brick-dark); }
+.hero-primary-link { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 12px 22px; border-radius: var(--radius); background: var(--brick); color: var(--white); font-size: 15px; font-weight: 600; box-shadow: 0 8px 20px rgba(168, 70, 63, 0.28); transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease; }
+.hero-primary-link:hover { background: var(--brick-dark); transform: translateY(-1px); }
 .hero-text-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; color: #f3d56a; font-size: 15px; font-weight: 600; }
 .hero-text-link:hover { color: var(--gold); }
 .hero-focus { align-self: start; padding-top: 18px; border-top: 3px solid var(--gold); }
@@ -776,3 +782,276 @@ a.info-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(21
 .kw-alert.success { border-left-color: #4f7a58; background: #f1f6f1; color: #2f5a39; }
 .kw-loading { display: flex; align-items: center; gap: 8px; padding: 16px 0; color: var(--muted); font-size: 14px; }
 .kw-disclaimer { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+/* 11. Pembaruan Modernitas Tata Letak (v2) ------------------------------- */
+.hero-menu li a { border-radius: var(--radius-sm); padding-inline: 8px; transition: background-color .15s ease, color .15s ease, transform .15s ease; }
+.hero-menu li a:hover { background: rgba(255, 255, 255, 0.08); transform: translateX(2px); }
+
+.innovation-item, .milestone-row, .benefit-row { transition: background-color .15s ease; border-radius: var(--radius-sm); }
+.innovation-item:hover, .benefit-row:hover { background: rgba(255, 255, 255, 0.55); }
+
+.tool-row { padding-inline: 10px; border-radius: var(--radius-sm); transition: background-color .15s ease; }
+.tool-row:hover { background: rgba(255, 255, 255, 0.6); }
+
+.formbox, .unmapped-card, .kw-public-panel, .kw-admin-card, .panel, .parcel-admin-card, .loginbox {
+  box-shadow: var(--shadow-sm);
+}
+
+.info-card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+a.info-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.closing-button {
+  box-shadow: 0 8px 20px rgba(231, 185, 20, 0.22);
+  transition: transform .16s ease, background-color .16s ease;
+}
+.closing-button:hover {
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   ATR/BPN Brand Alignment & Unified Structured Table Polish
+   ========================================================================== */
+:root {
+  --brand-primary: var(--navy);
+  --brand-deep: var(--navy-deep);
+  --brand-accent: var(--gold);
+  --brand-alert: var(--brick);
+}
+
+/* Konsistensi tampilan global untuk seluruh tabel */
+.tablewrap,
+.parcel-admin-table-wrap,
+.kw-table-scroll,
+.kw-public-table-wrap,
+.unmapped-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--white);
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--navy);
+  border-radius: var(--radius-sm);
+}
+
+.tablewrap table,
+.parcel-admin-table,
+.kw-table,
+.kw-public-table,
+.unmapped-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.tablewrap tbody tr:nth-child(even) td,
+.parcel-admin-table tbody tr:nth-child(even) td,
+.kw-table tbody tr:nth-child(even) td,
+.kw-table tbody tr:nth-child(even) th,
+.kw-public-table tbody tr:nth-child(even) td,
+.kw-public-table tbody tr:nth-child(even) th {
+  background: rgba(239, 238, 232, 0.45);
+}
+
+.tablewrap tbody tr:hover td,
+.parcel-admin-table tbody tr:hover td,
+.kw-table tbody tr:hover td,
+.kw-table tbody tr:hover th,
+.kw-public-table tbody tr:hover td,
+.kw-public-table tbody tr:hover th {
+  background: var(--paper-2);
+}
+
+/* 1. Tabel Survei Masyarakat (app/admin/page.tsx - 7 kolom) */
+.tablewrap table {
+  min-width: 920px;
+}
+
+.tablewrap th,
+.tablewrap td {
+  padding: 11px 12px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.tablewrap th:nth-child(1),
+.tablewrap td:nth-child(1) {
+  width: 11%;
+  white-space: nowrap;
+}
+
+.tablewrap th:nth-child(2),
+.tablewrap td:nth-child(2) {
+  width: 18%;
+}
+
+.tablewrap th:nth-child(3),
+.tablewrap td:nth-child(3) {
+  width: 24%;
+}
+
+.tablewrap th:nth-child(4),
+.tablewrap td:nth-child(4) {
+  width: 13%;
+}
+
+.tablewrap th:nth-child(5),
+.tablewrap td:nth-child(5) {
+  width: 10%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tablewrap th:nth-child(6),
+.tablewrap td:nth-child(6) {
+  width: 14%;
+  white-space: nowrap;
+}
+
+.tablewrap th:nth-child(7),
+.tablewrap td:nth-child(7) {
+  width: 10%;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 2. Tabel Kelola Bidang Tanah (app/admin/bidang-belum-dipetakan/page.tsx - 10 kolom) */
+.parcel-admin-table {
+  min-width: 1080px;
+}
+
+.parcel-admin-table th,
+.parcel-admin-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.parcel-admin-table thead th {
+  background: var(--paper-2);
+  color: var(--navy);
+  font-size: 12.5px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--line-strong);
+  white-space: nowrap;
+}
+
+.parcel-admin-table th:nth-child(1),
+.parcel-admin-table td:nth-child(1) {
+  width: 52px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.parcel-admin-table th:nth-child(2),
+.parcel-admin-table td:nth-child(2) {
+  width: 17%;
+}
+
+.parcel-admin-table th:nth-child(3),
+.parcel-admin-table td:nth-child(3) {
+  width: 12%;
+  white-space: nowrap;
+}
+
+.parcel-admin-table th:nth-child(4),
+.parcel-admin-table td:nth-child(4) {
+  width: 9%;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.parcel-admin-table th:nth-child(5),
+.parcel-admin-table td:nth-child(5) {
+  width: 9%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.parcel-admin-table th:nth-child(6),
+.parcel-admin-table td:nth-child(6) {
+  width: 6%;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.parcel-admin-table th:nth-child(7),
+.parcel-admin-table td:nth-child(7),
+.parcel-admin-table th:nth-child(8),
+.parcel-admin-table td:nth-child(8) {
+  width: 14%;
+}
+
+.parcel-admin-table th:nth-child(9),
+.parcel-admin-table td:nth-child(9) {
+  width: 11%;
+  white-space: nowrap;
+}
+
+.parcel-admin-table th:nth-child(10),
+.parcel-admin-table td:nth-child(10) {
+  width: 112px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 3. Tabel Rekap KW Kecamatan (app/rekap-kw & app/admin/rekap-kw - 5 kolom) */
+.kw-table {
+  min-width: 620px;
+}
+
+.kw-table th,
+.kw-table td {
+  padding: 11px 14px;
+  vertical-align: middle;
+}
+
+.kw-table thead th:first-child,
+.kw-table tbody th,
+.kw-table tfoot th {
+  width: 36%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.kw-table thead th:not(:first-child),
+.kw-table tbody td,
+.kw-table tfoot td {
+  width: 16%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 4. Tabel Rekap KW Kelurahan Publik (app/pencarian/page.tsx - 3 kolom) */
+.kw-public-table:not(.kw-table) {
+  min-width: 520px;
+}
+
+.kw-public-table:not(.kw-table) th,
+.kw-public-table:not(.kw-table) td {
+  padding: 11px 14px;
+  vertical-align: middle;
+}
+
+.kw-public-table:not(.kw-table) thead th:first-child,
+.kw-public-table:not(.kw-table) tbody th {
+  width: 52%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.kw-public-table:not(.kw-table) thead th:nth-child(2),
+.kw-public-table:not(.kw-table) tbody td:nth-child(2),
+.kw-public-table:not(.kw-table) thead th:nth-child(3),
+.kw-public-table:not(.kw-table) tbody td:nth-child(3) {
+  width: 24%;
+  text-align: right;
+  white-space: nowrap;
+}
