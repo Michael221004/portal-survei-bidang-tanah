@@ -133,7 +133,7 @@ function KecamatanKWView() {
 function SearchContent() {
   const params = useSearchParams();
   const [input, setInput] = useState("");
-  const [showKW, setShowKW] = useState(false);
+  const [showKW, setShowKW] = useState(() => params.get("tab") === "kw");
   const [kelurahan, setKelurahan] = useState(() => {
     const initial = params.get("kelurahan") ?? "";
     return wilayahBitung.some((w) => (w.kelurahan as readonly string[]).includes(initial)) ? initial : "";
