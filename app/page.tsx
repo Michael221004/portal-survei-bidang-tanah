@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Clock3, Facebook, Instagram, Mail, MapPin, Phone, Music2, Youtube } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Clock3, FileText, Lightbulb, ListChecks, Newspaper, PhoneCall, Search, Facebook, Instagram, Mail, MapPin, Phone, Music2, Youtube } from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 import VisitorTracker from "@/components/VisitorTracker";
 import InformasiCarousel from "@/components/InformasiCarousel";
@@ -54,9 +54,9 @@ const innovations = [
   {
     number: "05",
     label: "Tindak lanjut",
-    title: "Tindak lanjut Daftar K4.2",
+    title: "Percepatan tindak lanjut dan penanganan data belum valid",
     description:
-      "Akselerasi penanganan data yang masih belum terpetakan atau belum valid (Daftar K4.2) dan telah disepakati bersama pemerintah setempat, secara yuridis dan fisik melalui penonaktifan sementara pada Sistem KKP.",
+      "Akselerasi penyelesaian data hasil kegiatan SIMPATI BITUNG yang masih belum dapat dipetakan atau belum memenuhi kriteria validasi (Daftar K4.2) dan telah disepakati bersama pemerintah setempat, ditangani secara yuridis dan fisik melalui penonaktifan sementara pada Sistem KKP.",
     result: "Hasilnya: kepastian penanganan data yang tidak valid.",
   },
 ] as const;
@@ -103,6 +103,17 @@ const kwFacts = [
   ["100%", "Wilayah terpetakan foto udara", "Dapat dijadikan referensi verifikasi dan koreksi data spasial"],
 ] as const;
 
+const portalMenu = [
+  { href: "/form", icon: FileText, title: "Formulir SIMPATI", text: "Sampaikan informasi letak dan data bidang tanah.", primary: true },
+  { href: "/pencarian", icon: Search, title: "Pencarian Bidang", text: "Cari bidang tanah belum terpetakan dan unduh tabelnya." },
+  { href: "/rekap-kw", icon: BarChart3, title: "Rekapitulasi KW", text: "Jumlah data KW 4, 5, dan 6 per kecamatan." },
+  { href: "#informasi", icon: Newspaper, title: "Informasi dan Berita", text: "Panduan layanan dan informasi terbaru." },
+  { href: "#tentang", icon: BookOpen, title: "Tentang SIMPATI", text: "Latar belakang, kondisi, dan arah perubahan." },
+  { href: "#inovasi", icon: Lightbulb, title: "Terobosan dan Inovasi", text: "Lima komponen utama program." },
+  { href: "#alur", icon: ListChecks, title: "Tahapan dan Target", text: "Alur pelaksanaan, target, dan manfaat." },
+  { href: "#hubungi-kami", icon: PhoneCall, title: "Hubungi Kami", text: "Jam pelayanan, kontak, dan media sosial." },
+] as const;
+
 export default async function Home() {
   const stats = await getStats();
 
@@ -137,15 +148,22 @@ export default async function Home() {
               <p className="hero-focus-text">Percepatan peningkatan kualitas data bidang tanah bersertipikat yang belum terpetakan atau belum valid pada sistem pertanahan.</p>
             </aside>
           </div>
-          <nav className="hero-index" aria-label="Lima komponen inovasi">
-            <div className="container hero-index-inner">
-              <a href="#inovasi-01"><b>01</b> Klasterisasi</a>
-              <a href="#inovasi-02"><b>02</b> Platform digital</a>
-              <a href="#inovasi-03"><b>03</b> Sosialisasi</a>
-              <a href="#inovasi-04"><b>04</b> Pemetaan partisipatif</a>
-              <a href="#inovasi-05"><b>05</b> Tindak lanjut K4.2</a>
+        </section>
+
+        <section className="home-section section-paper portal-menu-section" id="menu" aria-labelledby="menu-title">
+          <div className="container">
+            <div className="portal-menu-head">
+              <span className="info-kicker">Menu portal</span>
+              <h2 id="menu-title">Apa yang bisa Anda lakukan di portal ini</h2>
             </div>
-          </nav>
+            <div className="portal-menu-grid">
+              {portalMenu.map(({ href, icon: Icon, title, text, ...rest }) => {
+                const inner = (<><span className="portal-menu-icon"><Icon size={22} /></span><span className="portal-menu-copy"><b>{title}</b><small>{text}</small></span><ArrowUpRight size={16} className="portal-menu-arrow" /></>);
+                const cls = "portal-menu-card" + ("primary" in rest ? " is-primary" : "");
+                return href.startsWith("#") ? <a key={title} href={href} className={cls}>{inner}</a> : <Link key={title} href={href} className={cls}>{inner}</Link>;
+              })}
+            </div>
+          </div>
         </section>
 
         <section className="home-section section-warm info-section" id="informasi">

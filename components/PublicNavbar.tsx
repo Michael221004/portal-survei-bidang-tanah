@@ -6,7 +6,17 @@ import { ArrowRight, Menu, X } from "lucide-react";
 
 const links = [
   { href: "/", label: "Beranda" },
+  { href: "/#informasi", label: "Informasi" },
+  { href: "/#tentang", label: "Tentang" },
+  { href: "/#inovasi", label: "Inovasi" },
   { href: "/pencarian", label: "Pencarian Bidang" },
+];
+
+/** Menu tambahan yang hanya tampil di panel mobile (di desktop sudah ada di Menu portal beranda). */
+const mobileExtraLinks = [
+  { href: "/#alur", label: "Tahapan" },
+  { href: "/rekap-kw", label: "Rekapitulasi KW" },
+  { href: "/#hubungi-kami", label: "Hubungi Kami" },
 ];
 
 /** Titik pindah antara navigasi desktop dan panel mobile. Harus sama dengan breakpoint di globals.css. */
@@ -53,7 +63,7 @@ export default function PublicNavbar() {
 
       {open && <div className="mobile-nav-panel" id="mobile-nav">
         <nav className="mobile-nav-scroll" aria-label="Navigasi utama">
-          {links.map((link) => <Link className="mobile-nav-link" href={link.href} key={link.href} onClick={closeMobile}>{link.label}</Link>)}
+          {[...links, ...mobileExtraLinks].map((link) => <Link className="mobile-nav-link" href={link.href} key={link.href} onClick={closeMobile}>{link.label}</Link>)}
           <Link className="mobile-nav-cta" href="/form" onClick={closeMobile}>Formulir SIMPATI <ArrowRight size={16} /></Link>
         </nav>
       </div>}
