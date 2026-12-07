@@ -1,6 +1,10 @@
 import Link from "next/link";
 import PublicNavbar from "@/components/PublicNavbar";
 import VisitorTracker from "@/components/VisitorTracker";
+import ScrollTrack from "@/components/ScrollTrack";
+import Reveal from "@/components/Reveal";
+import CountUp from "@/components/CountUp";
+import { IconArrow, IconCamera, IconChart, IconChat, IconChecklist, IconClock, IconForm, IconMail, IconParcel, IconParcelSearch, IconPeople, IconPhone, IconPin, IconQr, IconScreen, IconSync, IconTable } from "@/components/Icons";
 import { informasiItems } from "@/lib/informasi";
 import { isConfigured, supabase } from "@/lib/supabase";
 
@@ -108,6 +112,14 @@ const services = [
   { href: "/testimoni", title: "Dokumentasi", text: "Dokumentasi kegiatan dan testimoni para pihak." },
 ] as const;
 
+/** Ikon tiap layanan: formulir, bidang + pencarian, tabel KW, kamera dokumentasi. */
+const serviceIcons: Record<(typeof services)[number]["href"], React.ReactNode> = {
+  "/form": <IconForm size={26} />,
+  "/pencarian": <IconParcelSearch size={26} />,
+  "/pencarian?tab=kw": <IconTable size={26} />,
+  "/testimoni": <IconCamera size={26} />,
+};
+
 /** Diagram bidang tanah: garis batas dan titik patok. Menggambarkan objek yang dipetakan program, bukan ilustrasi dekoratif. */
 function ParcelDiagram() {
   const edge = "rgba(213,224,234,.38)";
@@ -115,7 +127,7 @@ function ParcelDiagram() {
   return (
     <svg viewBox="0 0 520 420" role="img" aria-labelledby="parcel-title" focusable="false">
       <title id="parcel-title">Diagram sebuah bidang tanah dengan enam titik batas, dikelilingi bidang-bidang tetangga</title>
-      <g fill="none" stroke={edge} strokeWidth="1.5" strokeLinejoin="round">
+      <g className="pd-nb" fill="none" stroke={edge} strokeWidth="1.5" strokeLinejoin="round">
         <polygon points="20,150 170,120 128,214 20,260" />
         <polygon points="170,120 330,96 310,28 140,40" />
         <polygon points="330,96 392,190 486,168 450,60 310,28" />
@@ -123,11 +135,13 @@ function ParcelDiagram() {
         <polygon points="352,300 196,320 220,390 420,396 440,350" />
         <polygon points="196,320 128,214 20,260 40,370 220,390" />
       </g>
-      <polygon points="170,120 330,96 392,190 352,300 196,320 128,214" fill="rgba(245,193,47,.07)" stroke="#f5c12f" strokeWidth="3.5" strokeLinejoin="round" />
-      {vertices.map(([x, y]) => <rect key={`${x}-${y}`} x={x - 7} y={y - 7} width="14" height="14" fill="#f5c12f" stroke="#16314c" strokeWidth="2" />)}
-      <text x="262" y="214" textAnchor="middle" fill="#ffffff" fontFamily="var(--serif)" fontSize="24" fontWeight="700">Bidang tanah</text>
-      <text x="404" y="226" fill="#d5e0ea" fontSize="19">Titik batas</text>
-      <path d="M402 220 L394 196" stroke="#d5e0ea" strokeWidth="1.5" fill="none" />
+      <polygon points="170,120 330,96 392,190 352,300 196,320 128,214" className="pd-main" pathLength={1} fill="#f5c12f" fillOpacity={0.07} stroke="#f5c12f" strokeWidth="3.5" strokeLinejoin="round" />
+      {vertices.map(([x, y], i) => <rect className="pd-v" style={{ "--i": i } as React.CSSProperties} key={`${x}-${y}`} x={x - 7} y={y - 7} width="14" height="14" fill="#f5c12f" stroke="#16314c" strokeWidth="2" />)}
+      <g className="pd-label">
+        <text x="262" y="214" textAnchor="middle" fill="#ffffff" fontFamily="var(--serif)" fontSize="24" fontWeight="700">Bidang tanah</text>
+        <text x="404" y="226" fill="#d5e0ea" fontSize="19">Titik batas</text>
+        <path d="M402 220 L394 196" stroke="#d5e0ea" strokeWidth="1.5" fill="none" />
+      </g>
     </svg>
   );
 }
@@ -143,11 +157,11 @@ export default async function Home() {
         <section className="home-hero on-dark" id="beranda" aria-labelledby="judul-utama">
           <div className="container home-hero-grid">
             <div>
-              <h1 id="judul-utama">Data pertanahan yang lebih terhubung. Pemetaan yang lebih partisipatif.</h1>
-              <p className="hero-lead">
+              <h1 id="judul-utama" className="rise rise-1">Data pertanahan yang lebih terhubung. Pemetaan yang lebih partisipatif.</h1>
+              <p className="hero-lead rise rise-2">
                 <strong>SIMPATI BITUNG</strong> (Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung) adalah upaya percepatan pemetaan bidang tanah terdaftar yang belum terpetakan, melalui kolaborasi Kantor Pertanahan, pemerintah kelurahan, dan masyarakat dengan dukungan platform digital.
               </p>
-              <div className="hero-actions">
+              <div className="hero-actions rise rise-3">
                 <Link href="/form" className="btn btn-gold">Isi Formulir SIMPATI</Link>
                 <Link href="/pencarian" className="btn btn-line">Cari bidang tanah belum terpetakan</Link>
               </div>
@@ -166,8 +180,10 @@ export default async function Home() {
               {services.map((item) => (
                 <li className={"main" in item ? "service-main" : undefined} key={item.href}>
                   <Link href={item.href}>
+                    <span className="tile" aria-hidden="true">{serviceIcons[item.href]}</span>
                     <h3>{item.title}</h3>
                     <p>{item.text}</p>
+                    <span className="go" aria-hidden="true"><IconArrow size={20} /></span>
                   </Link>
                 </li>
               ))}
@@ -181,20 +197,23 @@ export default async function Home() {
               <h2>Panduan dan informasi</h2>
               <p>Cara memakai layanan SIMPATI dan penjelasan singkat tentang program.</p>
             </div>
-            <ul className="info-list">
-              {informasiItems.map((item) => (
-                <li className="info-row" key={item.id}>
-                  <Link href={item.href ?? "/"}>
-                    {item.image && <img className={item.fit === "contain" ? "is-contain" : undefined} src={item.image} alt="" width={168} height={112} loading="lazy" decoding="async" />}
-                    <div className="info-text">
-                      <span className="info-cat">{item.category}{item.date ? `, ${item.date}` : ""}</span>
-                      <h3>{item.title}</h3>
-                      <p>{item.summary}</p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Reveal>
+              <ScrollTrack label="Panduan dan informasi">
+                {informasiItems.map((item) => (
+                  <li className="tcard info-card" key={item.id}>
+                    <Link href={item.href ?? "/"} draggable={false}>
+                      {item.image && <img className={item.fit === "contain" ? "is-contain" : undefined} src={item.image} alt="" width={320} height={213} loading="lazy" decoding="async" draggable={false} />}
+                      <div className="tcard-body">
+                        <span className="info-cat">{item.category}{item.date ? `, ${item.date}` : ""}</span>
+                        <h3>{item.title}</h3>
+                        <p>{item.summary}</p>
+                        <span className="card-go">Buka<IconArrow size={18} /></span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ScrollTrack>
+            </Reveal>
           </div>
         </section>
 
@@ -207,7 +226,7 @@ export default async function Home() {
             <div>
               <dl className="fact-list">
                 {kwFacts.map(([value, label, note]) => (
-                  <div key={label}><dd>{value}</dd><dt>{label}</dt><small>{note}</small></div>
+                  <div key={label}><dd><CountUp value={Number(value.replace(/\D/g, ""))} suffix={value.endsWith("%") ? "%" : ""} /></dd><dt>{label}</dt><small>{note}</small></div>
                 ))}
               </dl>
               <p className="source-note">Sumber: Bab II dokumen RAP SIMPATI BITUNG.</p>
@@ -263,8 +282,8 @@ export default async function Home() {
               <Link href="/form" className="text-link">Buka Formulir SIMPATI</Link>
             </div>
             <dl className="term-list">
-              {tools.map(([name, text]) => (
-                <div className="term-row" key={name}><dt>{name}</dt><dd>{text}</dd></div>
+              {tools.map(([name, text], i) => (
+                <div className="term-row" key={name}><dt><span className="tile sm" aria-hidden="true">{[<IconForm key="f" />, <IconQr key="q" />, <IconTable key="t" />, <IconChat key="c" />][i]}</span>{name}</dt><dd>{text}</dd></div>
               ))}
             </dl>
           </div>
@@ -276,15 +295,21 @@ export default async function Home() {
               <h2>Dari persiapan hingga evaluasi</h2>
               <p>Enam tahap pelaksanaan disusun berurutan agar proses dapat dipantau dan ditindaklanjuti.</p>
             </div>
-            <ol className="step-list">
-              {milestones.map(([number, title, time, description]) => (
-                <li className="step-row" key={number}>
-                  <span className="n" aria-hidden="true">{number}</span>
-                  <div><h3>{title}</h3><span className="when">{time}</span></div>
-                  <p>{description}</p>
-                </li>
-              ))}
-            </ol>
+            <Reveal>
+              <ScrollTrack label="Tahapan pelaksanaan" hint="Geser untuk mengikuti tahapan dari awal sampai akhir">
+                {milestones.map(([number, title, time, description], i) => (
+                  <li className="tcard step-card" key={number}>
+                    <div className="step-top">
+                      <span className="tile" aria-hidden="true">{[<IconChecklist key="a" />, <IconScreen key="b" />, <IconPeople key="c" />, <IconParcel key="d" />, <IconSync key="e" />, <IconChart key="f" />][i]}</span>
+                      <span className="n" aria-hidden="true">{number}</span>
+                    </div>
+                    <h3>{title}</h3>
+                    <span className="when">{time}</span>
+                    <p>{description}</p>
+                  </li>
+                ))}
+              </ScrollTrack>
+            </Reveal>
           </div>
         </section>
 
@@ -345,8 +370,8 @@ export default async function Home() {
               </div>
               <h3 style={{ marginTop: 40, color: "var(--navy)", fontSize: 19 }}>Aktivitas portal</h3>
               <dl className="metric-pair" style={{ marginTop: 12 }}>
-                <div><dt>Kunjungan portal</dt><dd>{stats.visitors.toLocaleString("id-ID")}</dd><small>Total kunjungan yang tercatat</small></div>
-                <div><dt>Formulir masuk</dt><dd>{stats.submissions.toLocaleString("id-ID")}</dd><small>Pengiriman formulir melalui portal</small></div>
+                <div><dt>Kunjungan portal</dt><dd><CountUp value={stats.visitors} /></dd><small>Total kunjungan yang tercatat</small></div>
+                <div><dt>Formulir masuk</dt><dd><CountUp value={stats.submissions} /></dd><small>Pengiriman formulir melalui portal</small></div>
               </dl>
               <p className="fine-print">Angka ini mencatat aktivitas portal, bukan jumlah bidang tanah yang telah tervalidasi atau terpetakan.</p>
             </div>
@@ -360,10 +385,10 @@ export default async function Home() {
               <p>Untuk informasi dan kebutuhan pelayanan pertanahan, hubungi Kantor Pertanahan Kota Bitung melalui kanal berikut.</p>
             </div>
             <dl className="contact-list">
-              <div className="contact-row"><dt>Jam pelayanan</dt><dd>Senin sampai Jumat, 08.00 sampai 16.00 WITA<small>Sabtu (PELATARAN), 09.00 sampai 14.00 WITA</small></dd></div>
-              <div className="contact-row"><dt>Telepon</dt><dd><a href="tel:+6282353402431">0823-5340-2431</a></dd></div>
-              <div className="contact-row"><dt>Email</dt><dd><a href="mailto:seksispkantahkotabitung@gmail.com">seksispkantahkotabitung@gmail.com</a></dd></div>
-              <div className="contact-row"><dt>Alamat</dt><dd>Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung</dd></div>
+              <div className="contact-row"><dt><IconClock size={20} />Jam pelayanan</dt><dd>Senin sampai Jumat, 08.00 sampai 16.00 WITA<small>Sabtu (PELATARAN), 09.00 sampai 14.00 WITA</small></dd></div>
+              <div className="contact-row"><dt><IconPhone size={20} />Telepon</dt><dd><a href="tel:+6282353402431">0823-5340-2431</a></dd></div>
+              <div className="contact-row"><dt><IconMail size={20} />Email</dt><dd><a href="mailto:seksispkantahkotabitung@gmail.com">seksispkantahkotabitung@gmail.com</a></dd></div>
+              <div className="contact-row"><dt><IconPin size={20} />Alamat</dt><dd>Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung</dd></div>
               <div className="contact-row">
                 <dt>Media sosial</dt>
                 <dd>

@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Home, Info, Landmark, Lightbulb, Search, Phone, FilePenLine, Menu, X } from "lucide-react";
 
 const links = [
-  { href: "/", label: "Beranda", Icon: Home },
-  { href: "/#informasi", label: "Informasi", Icon: Info },
-  { href: "/#tentang", label: "Tentang", Icon: Landmark },
-  { href: "/#inovasi", label: "Inovasi", Icon: Lightbulb },
-  { href: "/pencarian", label: "Pencarian Bidang", Icon: Search },
-  { href: "/#hubungi-kami", label: "Hubungi Kami", Icon: Phone },
+  { href: "/", label: "Beranda" },
+  { href: "/#informasi", label: "Informasi" },
+  { href: "/#tentang", label: "Tentang" },
+  { href: "/#inovasi", label: "Inovasi" },
+  { href: "/pencarian", label: "Pencarian Bidang" },
+  { href: "/#hubungi-kami", label: "Hubungi Kami" },
 ];
 
 /** Menu tambahan yang hanya tampil di panel mobile. */
@@ -28,6 +27,26 @@ export default function PublicNavbar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  /** Bayangan header dan garis progres baca; hanya style, tanpa render ulang tiap gulir. */
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
+      progressRef.current?.style.setProperty("--p", String(p));
+      setScrolled(window.scrollY > 8);
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", onScroll); };
+  }, [pathname]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -62,7 +81,8 @@ export default function PublicNavbar() {
           <span>Kantor Pertanahan Kota Bitung</span>
         </div>
       </div>
-      <header className="public-header">
+      <header className={`public-header${scrolled ? " is-scrolled" : ""}`}>
+        <span className="read-progress" ref={progressRef} aria-hidden="true" />
         <div className="public-header-inner">
           <Link href="/" className="brand" aria-label="SIMPATI Bitung, ke beranda" onClick={closeMobile}>
             <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="" className="brand-logo" width={52} height={52} /></span>
@@ -70,13 +90,13 @@ export default function PublicNavbar() {
           </Link>
 
           <nav className="desktop-nav" aria-label="Navigasi utama">
-            {links.map(({ href, label, Icon }) => <Link href={href} key={href} aria-current={current(href)}><Icon size={16} strokeWidth={1.9} aria-hidden="true" />{label}</Link>)}
+            {links.map((link) => <Link href={link.href} key={link.href} aria-current={current(link.href)}>{link.label}</Link>)}
           </nav>
 
           <div className="header-actions">
-            <Link className="btn small header-cta" href="/form"><FilePenLine size={16} /> Isi Formulir SIMPATI</Link>
+            <Link className="btn small header-cta" href="/form">Isi Formulir SIMPATI</Link>
             <button ref={toggleRef} type="button" className="mobile-menu-toggle" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((v) => !v)}>
-              {open ? <><X size={18} /> Tutup</> : <><Menu size={18} /> Menu</>}
+              {open ? "Tutup" : "Menu"}
             </button>
           </div>
         </div>
