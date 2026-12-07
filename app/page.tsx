@@ -375,7 +375,7 @@ export default async function Home() {
               </div>
               <div className="contact-details">
                 <a className="contact-detail" href="tel:+6282353402431"><span className="contact-icon"><Phone size={20} /></span><span><b>Telepon</b><small>0823-5340-2431</small></span></a>
-                <a className="contact-detail" href="mailto:kot-bitung@atrbpn.go.id"><span className="contact-icon"><Mail size={20} /></span><span><b>Email</b><small>kot-bitung@atrbpn.go.id</small></span></a>
+                <a className="contact-detail" href="mailto:seksispkantahkotabitung@gmail.com"><span className="contact-icon"><Mail size={20} /></span><span><b>Email</b><small>seksispkantahkotabitung@gmail.com</small></span></a>
                 <div className="contact-detail"><span className="contact-icon"><MapPin size={20} /></span><span><b>Alamat</b><small>Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung</small></span></div>
               </div>
               <div className="contact-social-block">
