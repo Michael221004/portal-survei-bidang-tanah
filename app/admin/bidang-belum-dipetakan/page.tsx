@@ -12,6 +12,7 @@ import { wilayahBitung } from "@/lib/kelurahan";
 
 type Parcel = {
   id: string;
+  surat_ukur?: string | null;
   kecamatan: string;
   kelurahan: string;
   land_area: number | string | null;
@@ -142,6 +143,10 @@ export default function AdminUnmappedParcelsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importReport, setImportReport] = useState("");
+  const [detailKecamatan, setDetailKecamatan] = useState("");
+  const [detailKelurahan, setDetailKelurahan] = useState("");
+  const [detailImporting, setDetailImporting] = useState(false);
+  const detailKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === detailKecamatan)?.kelurahan ?? [], [detailKecamatan]);
 
   const kelurahanOptions = useMemo(
     () => wilayahBitung.find((w) => w.kecamatan === form.kecamatan)?.kelurahan ?? [],
@@ -153,7 +158,7 @@ export default function AdminUnmappedParcelsPage() {
     setError("");
     const { data, error: queryError } = await supabase
       .from("unmapped_land_parcels")
-      .select("id,kecamatan,kelurahan,land_area,measurement_year,owner_name,kw,first_owner,last_owner,is_mapped,created_at")
+      .select("id,surat_ukur,kecamatan,kelurahan,land_area,measurement_year,owner_name,kw,first_owner,last_owner,is_mapped,created_at")
       .order("created_at", { ascending: false });
     if (queryError) setError(`Gagal memuat data: ${queryError.message}`);
     else setRows((data ?? []) as Parcel[]);
@@ -276,6 +281,119 @@ export default function AdminUnmappedParcelsPage() {
       .update({ is_mapped: !row.is_mapped }).eq("id", row.id);
     if (updateError) setError(`Status gagal diubah: ${updateError.message}`);
     else { setMessage(row.is_mapped ? "Status dikembalikan menjadi belum dipetakan." : "Bidang ditandai sudah dipetakan dan tidak lagi tampil di daftar publik."); await loadRows(); }
+  }
+
+  const normalizeDetailHeader = (value: unknown) => normalizeHeader(cellRaw(value));
+
+  function parseDetailNumber(value: unknown): number | null {
+    const raw = cellRaw(value);
+    if (raw === null || raw === undefined || String(raw).trim() === "") return null;
+    if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+    const text = String(raw).trim().replace(/\s/g, "");
+    const normalized = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(text)
+      ? text.replace(/\./g, "").replace(",", ".")
+      : text.replace(",", ".");
+    const number = Number(normalized);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  async function importDetailExcel(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setError(""); setMessage(""); setImportReport("");
+    if (!detailKecamatan || !detailKelurahan) {
+      setError("Pilih kecamatan dan kelurahan tujuan sebelum mengunggah Excel.");
+      return;
+    }
+    setDetailImporting(true);
+    try {
+      if (!/\.xlsx$/i.test(file.name)) throw new Error("Gunakan file Excel berformat .xlsx.");
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(await file.arrayBuffer());
+      const parsed: Array<{
+        surat_ukur: string; kecamatan: string; kelurahan: string; land_area: number | null;
+        measurement_year: number | null; kw: number | null; first_owner: string | null;
+        last_owner: string | null; owner_name: string | null; is_mapped: boolean;
+      }> = [];
+      const issues: string[] = [];
+      const seen = new Set<string>();
+      const aliases: Record<string, string[]> = {
+        surat: ["surat_ukur", "nomor_surat_ukur", "no_surat_ukur", "suratukur", "nomor_su", "no_su"],
+        area: ["luas", "luas_tanah", "luas_bidang", "area"],
+        kw: ["kw", "jenis_kw", "kualitas_data"],
+        first: ["pemilik_pertama", "pemilik_awal", "nama_pemilik_pertama", "first_owner"],
+        last: ["pemilik_akhir", "pemilik_terakhir", "nama_pemilik", "nama_pemilik_akhir", "last_owner", "pemegang_hak"],
+        year: ["kolom_1", "tahun", "tahun_surat_ukur", "tahun_pembuatan", "measurement_year"],
+      };
+      let foundHeader = false;
+      for (const sheet of workbook.worksheets) {
+        for (let headerNo = 1; headerNo <= Math.min(sheet.rowCount, 20); headerNo++) {
+          const headers: Record<string, number> = {};
+          sheet.getRow(headerNo).eachCell((cell, col) => {
+            const key = normalizeDetailHeader(cell.value);
+            for (const [field, names] of Object.entries(aliases)) {
+              if (names.includes(key)) headers[field] = col;
+            }
+          });
+          if (!headers.surat || !headers.last) continue;
+          foundHeader = true;
+          for (let rowNo = headerNo + 1; rowNo <= sheet.rowCount; rowNo++) {
+            const row = sheet.getRow(rowNo);
+            const get = (field: string) => headers[field] ? cellRaw(row.getCell(headers[field]).value) : null;
+            const surat = String(get("surat") ?? "").trim();
+            const last = String(get("last") ?? "").trim();
+            const first = String(get("first") ?? "").trim();
+            if (!surat && !last && !first) continue;
+            if (!surat || !last) {
+              issues.push(`${sheet.name} baris ${rowNo}: nomor surat ukur atau pemilik akhir kosong.`);
+              continue;
+            }
+            const key = surat.toLowerCase().replace(/\s+/g, "");
+            if (seen.has(key)) { issues.push(`${sheet.name} baris ${rowNo}: nomor surat ukur duplikat dalam file (${surat}).`); continue; }
+            seen.add(key);
+            const area = parseDetailNumber(get("area"));
+            const yearValue = parseDetailNumber(get("year"));
+            const yearFromSurat = surat.match(/(?:19|20)\d{2}\s*$/)?.[0];
+            const year = yearValue ?? (yearFromSurat ? Number(yearFromSurat) : null);
+            const kwText = String(get("kw") ?? "").toUpperCase().replace(/\s/g, "");
+            const kwMatch = kwText.match(/(?:KW)?([456])/);
+            const kw = kwMatch ? Number(kwMatch[1]) : null;
+            if (area !== null && area < 0) { issues.push(`${sheet.name} baris ${rowNo}: luas tidak boleh negatif.`); continue; }
+            if (year !== null && (!Number.isInteger(year) || year < 1800 || year > 2100)) { issues.push(`${sheet.name} baris ${rowNo}: tahun tidak valid.`); continue; }
+            parsed.push({ surat_ukur: surat, kecamatan: detailKecamatan, kelurahan: detailKelurahan,
+              land_area: area, measurement_year: year, kw, first_owner: first || null,
+              last_owner: last || null, owner_name: last || first || null, is_mapped: false });
+          }
+          break;
+        }
+      }
+      if (!foundHeader) throw new Error("Header Excel tidak dikenali. Kolom wajib: Surat_Ukur dan Pemilik_Akhir. Kolom lain yang didukung: Luas, KW, Pemilik_Pertama, Kolom 1.");
+      if (!parsed.length) throw new Error("Tidak ada baris valid untuk diimpor. Periksa isi Excel dan laporan kesalahan.");
+
+      // Hindari duplikat pada data yang sudah ada untuk kelurahan terpilih.
+      const { data: existing, error: existingError } = await supabase.from("unmapped_land_parcels")
+        .select("id,surat_ukur").eq("kecamatan", detailKecamatan).eq("kelurahan", detailKelurahan);
+      if (existingError) throw new Error(`Tidak dapat memeriksa data lama: ${existingError.message}. Pastikan migrasi SQL sudah dijalankan.`);
+      const existingByKey = new Map<string, string>();
+      (existing ?? []).forEach((r: any) => {
+        if (r.surat_ukur) existingByKey.set(String(r.surat_ukur).toLowerCase().replace(/\s+/g, ""), String(r.id));
+      });
+      let inserted = 0, updated = 0, skipped = 0;
+      for (const item of parsed) {
+        const existingId = existingByKey.get(item.surat_ukur.toLowerCase().replace(/\s+/g, ""));
+        const result = existingId
+          ? await supabase.from("unmapped_land_parcels").update(item).eq("id", existingId)
+          : await supabase.from("unmapped_land_parcels").insert(item);
+        if (result.error) { skipped++; issues.push(`${item.surat_ukur}: ${result.error.message}`); }
+        else if (existingId) updated++;
+        else inserted++;
+      }
+      await loadRows();
+      setImportReport(`Impor ${detailKelurahan}, Kecamatan ${detailKecamatan} selesai. ${inserted} data baru ditambahkan, ${updated} data diperbarui, ${skipped} gagal. ${issues.length ? `Catatan: ${issues.slice(0, 8).join(" | ")}` : "Semua baris berhasil diproses."}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "File Excel gagal diproses.");
+    } finally { setDetailImporting(false); }
   }
 
   async function downloadTemplate() {
@@ -485,6 +603,19 @@ export default function AdminUnmappedParcelsPage() {
         </section>
 
         <section className="parcel-admin-card">
+          <div className="parcel-admin-card-title"><div><h2>Impor data bidang tanah dari Excel</h2><p>Untuk saat ini, satu file Excel digunakan untuk satu kelurahan.</p></div></div>
+          <div className="parcel-admin-form">
+            <label>Kecamatan<select value={detailKecamatan} onChange={(e) => { setDetailKecamatan(e.target.value); setDetailKelurahan(""); }}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
+            <label>Kelurahan<select value={detailKelurahan} disabled={!detailKecamatan} onChange={(e) => setDetailKelurahan(e.target.value)}><option value="">Pilih kelurahan</option>{detailKelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
+          </div>
+          <div className="parcel-import-actions">
+            <label className="btn" htmlFor="detail-parcel-excel"><Upload size={16} /> {detailImporting ? "Memproses…" : "Unggah Excel bidang tanah"}<input id="detail-parcel-excel" type="file" accept=".xlsx" onChange={importDetailExcel} disabled={detailImporting || !detailKelurahan} hidden /></label>
+          </div>
+          <p className="parcel-admin-help">Kolom yang dikenali: Surat_Ukur, Luas, KW, Pemilik_Pertama, Pemilik_Akhir, dan Kolom 1 (tahun). Nama kolom alternatif juga didukung. Data dengan nomor surat ukur yang sama pada kelurahan tersebut akan diperbarui, bukan digandakan. Data baru otomatis masuk ke daftar pencarian publik selama statusnya belum dipetakan. Pilih kelurahan tujuan secara manual agar lokasi tidak ditebak dari nama file.</p>
+          {importReport && <div className="parcel-admin-alert success">{importReport}</div>}
+        </section>
+
+        <section className="parcel-admin-card">
           <div className="parcel-admin-card-title"><div><h2>Impor rekap KW dari Excel</h2><p>Unggah data jumlah KW 4, KW 5, dan KW 6 untuk setiap kelurahan.</p></div></div>
           <div className="parcel-import-actions">
             <label className="btn" htmlFor="parcel-excel-file"><Upload size={16} /> {importing ? "Memproses…" : "Pilih file Excel"}<input id="parcel-excel-file" type="file" accept=".xlsx,.xlsm" onChange={importExcel} disabled={importing} hidden /></label>
@@ -501,8 +632,8 @@ export default function AdminUnmappedParcelsPage() {
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="belum">Belum dipetakan</option><option value="sudah">Sudah dipetakan</option><option value="semua">Semua status</option></select>
           </div>
           {loading ? <div className="parcel-admin-empty"><LoaderCircle className="spin" /> Memuat data…</div> : filteredRows.length === 0 ? <div className="parcel-admin-empty">Belum ada data yang sesuai.</div> : (
-            <div className="parcel-admin-table-wrap"><table className="parcel-admin-table"><thead><tr><th>No.</th><th>Kecamatan / Kelurahan</th><th>Tahun pembuatan</th><th>Luas (m²)</th><th>KW</th><th>Pemilik pertama</th><th>Pemilik akhir</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-              {filteredRows.map((row, index) => <tr key={row.id}><td>{index + 1}</td><td><b>{row.kelurahan}</b><small>{row.kecamatan}</small></td><td>{row.measurement_year ?? "—"}</td><td>{row.land_area == null ? "—" : Number(row.land_area).toLocaleString("id-ID")}</td><td>{row.kw ?? "—"}</td><td>{row.first_owner || "—"}</td><td>{row.last_owner || row.owner_name || "—"}</td><td><span className={`parcel-status ${row.is_mapped ? "mapped" : "unmapped"}`}>{row.is_mapped ? "Sudah dipetakan" : "Belum dipetakan"}</span></td><td><div className="parcel-row-actions"><button title="Edit data" onClick={() => startEdit(row)}><Pencil size={15} /></button><button title={row.is_mapped ? "Tandai belum dipetakan" : "Tandai sudah dipetakan"} onClick={() => toggleMapped(row)}><Check size={15} /></button><button title="Hapus data" className="danger" onClick={() => deleteParcel(row)}><Trash2 size={15} /></button></div></td></tr>)}
+            <div className="parcel-admin-table-wrap"><table className="parcel-admin-table"><thead><tr><th>No.</th><th>Kecamatan / Kelurahan</th><th>Surat ukur</th><th>Tahun pembuatan</th><th>Luas (m²)</th><th>KW</th><th>Pemilik pertama</th><th>Pemilik akhir</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+              {filteredRows.map((row, index) => <tr key={row.id}><td>{index + 1}</td><td><b>{row.kelurahan}</b><small>{row.kecamatan}</small></td><td>{row.surat_ukur || "—"}</td><td>{row.measurement_year ?? "—"}</td><td>{row.land_area == null ? "—" : Number(row.land_area).toLocaleString("id-ID")}</td><td>{row.kw ?? "—"}</td><td>{row.first_owner || "—"}</td><td>{row.last_owner || row.owner_name || "—"}</td><td><span className={`parcel-status ${row.is_mapped ? "mapped" : "unmapped"}`}>{row.is_mapped ? "Sudah dipetakan" : "Belum dipetakan"}</span></td><td><div className="parcel-row-actions"><button title="Edit data" onClick={() => startEdit(row)}><Pencil size={15} /></button><button title={row.is_mapped ? "Tandai belum dipetakan" : "Tandai sudah dipetakan"} onClick={() => toggleMapped(row)}><Check size={15} /></button><button title="Hapus data" className="danger" onClick={() => deleteParcel(row)}><Trash2 size={15} /></button></div></td></tr>)}
             </tbody></table></div>
           )}
         </section>
