@@ -374,7 +374,7 @@ export default async function Home() {
                 <div><h3>Jam Pelayanan</h3><p>Senin–Jumat: 08.00–16.00 WITA</p><p><strong>PELATARAN</strong> · Sabtu: 09.00–14.00 WITA</p></div>
               </div>
               <div className="contact-details">
-                <a className="contact-detail" href="tel:+6282114973779"><span className="contact-icon"><Phone size={20} /></span><span><b>Telepon</b><small>0821-1497-3779</small></span></a>
+                <a className="contact-detail" href="tel:+6282353402431"><span className="contact-icon"><Phone size={20} /></span><span><b>Telepon</b><small>0823-5340-2431</small></span></a>
                 <a className="contact-detail" href="mailto:kot-bitung@atrbpn.go.id"><span className="contact-icon"><Mail size={20} /></span><span><b>Email</b><small>kot-bitung@atrbpn.go.id</small></span></a>
                 <div className="contact-detail"><span className="contact-icon"><MapPin size={20} /></span><span><b>Alamat</b><small>Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung</small></span></div>
               </div>
