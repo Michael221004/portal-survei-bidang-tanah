@@ -271,7 +271,6 @@ function SearchContent() {
               <div className="search-result-top"><strong>{r.last_owner || r.first_owner || "Tanpa nama"}</strong><span className="search-kw">{r.kw ? `KW ${r.kw}` : "KW —"}</span></div>
               <p className="search-place">{r.kelurahan}, Kecamatan {r.kecamatan}</p>
               <dl>
-                <div><dt>Nomor surat ukur</dt><dd>{r.surat_ukur || "—"}</dd></div>
                 <div><dt>Tahun pembuatan</dt><dd>{r.measurement_year ?? "—"}</dd></div>
                 <div><dt>Luas (bukan luas peta)</dt><dd>{formatArea(r.land_area)}</dd></div>
                 <div><dt>Pemilik pertama</dt><dd>{r.first_owner || "—"}</dd></div>
