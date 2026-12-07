@@ -703,3 +703,34 @@ a.info-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(21
   .hero-menu ul { grid-template-columns: 1fr; }
   .hero-menu li a { min-height: 40px; padding: 7px 0; }
 }
+
+
+/* Fokus program: pesan utama pemutakhiran data */
+.hero-focus-key { display: flex; flex-direction: column; gap: 1px; font-size: clamp(25px, 2.4vw, 32px); line-height: 1.04; letter-spacing: -.035em; }
+.hero-focus-key span { display: block; }
+
+/* Halaman testimoni dan dokumentasi */
+.testimoni-page { min-height: calc(100vh - var(--header-h)); padding: 32px 0 72px; background: var(--paper); }
+.testimoni-container { max-width: 1040px; }
+.testimoni-back { display: inline-flex; align-items: center; gap: 8px; color: var(--brick); font-size: 14px; font-weight: 600; }
+.testimoni-heading { max-width: 760px; margin: 34px auto 28px; text-align: center; }
+.testimoni-kicker { color: var(--brick); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.testimoni-heading h1 { margin-top: 8px; color: var(--navy); font-size: clamp(30px, 5vw, 44px); line-height: 1.12; letter-spacing: -.025em; }
+.testimoni-heading p { max-width: 680px; margin: 14px auto 0; color: var(--text-soft); font-size: 16px; line-height: 1.7; }
+.testimoni-media { overflow: hidden; border: 1px solid var(--line); background: var(--white); box-shadow: 0 12px 34px rgba(16, 38, 56, .07); }
+.testimoni-media-head { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.testimoni-media-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 auto; background: var(--navy); color: var(--gold); }
+.testimoni-media-head h2 { color: var(--navy); font-size: 17px; }
+.testimoni-media-head p { margin-top: 2px; color: var(--muted); font-size: 13px; }
+.testimoni-frame-wrap { width: 100%; aspect-ratio: 16 / 9; min-height: 300px; background: #101820; }
+.testimoni-frame-wrap iframe { display: block; width: 100%; height: 100%; min-height: 300px; border: 0; }
+.testimoni-media-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; border-top: 1px solid var(--line); }
+.testimoni-media-foot p { max-width: 620px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.testimoni-media-foot a { display: inline-flex; align-items: center; gap: 7px; color: var(--navy); font-size: 14px; font-weight: 700; }
+.testimoni-media-foot a:hover { color: var(--brick); }
+@media (max-width: 600px) {
+  .testimoni-page { padding-top: 22px; }
+  .testimoni-heading { margin-top: 28px; }
+  .testimoni-frame-wrap, .testimoni-frame-wrap iframe { min-height: 230px; }
+  .testimoni-media-foot { align-items: flex-start; flex-direction: column; }
+}

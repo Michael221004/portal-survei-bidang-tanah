@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Clock3, FileText, Lightbulb, ListChecks, Newspaper, PhoneCall, Search, Facebook, Instagram, Mail, MapPin, Phone, Music2, Youtube } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Clock3, FileText, Lightbulb, ListChecks, Newspaper, PhoneCall, Search, Images, Facebook, Instagram, Mail, MapPin, Phone, Music2, Youtube } from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 import VisitorTracker from "@/components/VisitorTracker";
 import InformasiCarousel from "@/components/InformasiCarousel";
@@ -107,6 +107,7 @@ const portalMenu = [
   { href: "/form", icon: FileText, title: "Formulir SIMPATI", text: "Sampaikan informasi letak dan data bidang tanah." },
   { href: "/pencarian", icon: Search, title: "Pencarian Bidang", text: "Cari bidang tanah belum terpetakan dan unduh tabelnya." },
   { href: "/pencarian?tab=kw", icon: BarChart3, title: "Rekapitulasi KW", text: "Jumlah data KW 4, 5, dan 6 per kecamatan." },
+  { href: "/testimoni", icon: Images, title: "Testimoni dan Dokumentasi", text: "Lihat dokumentasi kegiatan dan testimoni SIMPATI." },
   { href: "#informasi", icon: Newspaper, title: "Informasi dan Berita", text: "Panduan layanan dan informasi terbaru." },
   { href: "#tentang", icon: BookOpen, title: "Tentang SIMPATI", text: "Latar belakang, kondisi, dan arah perubahan." },
   { href: "#inovasi", icon: Lightbulb, title: "Terobosan dan Inovasi", text: "Lima komponen utama program." },
@@ -145,8 +146,8 @@ export default async function Home() {
             <div className="hero-side">
               <aside className="hero-focus" aria-label="Fokus program">
                 <p className="hero-focus-label">Fokus program</p>
-                <p className="hero-focus-key">KW 4 · 5 · 6</p>
-                <p className="hero-focus-text">Percepatan peningkatan kualitas data bidang tanah bersertipikat yang belum terpetakan atau belum valid pada sistem pertanahan.</p>
+                <p className="hero-focus-key"><span>PEMUTAKHIRAN</span><span>DATA</span><span>PERTANAHAN</span></p>
+                <p className="hero-focus-text">Peningkatan kualitas, kelengkapan, dan validitas data bidang tanah melalui kolaborasi dan pemetaan partisipatif.</p>
             </aside>
               <nav className="hero-menu" aria-label="Menu portal">
                 <p className="hero-menu-title">Menu portal</p>
