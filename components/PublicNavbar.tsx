@@ -64,7 +64,15 @@ export default function PublicNavbar() {
 
       {open && <div className="mobile-nav-panel" id="mobile-nav">
         <nav className="mobile-nav-scroll" aria-label="Navigasi utama">
-          {[...links, ...mobileExtraLinks].map((link) => <Link className="mobile-nav-link" href={link.href} key={link.href} onClick={closeMobile}>{"Icon" in link && link.Icon ? <link.Icon size={17} aria-hidden="true" /> : null}<span>{link.label}</span></Link>)}
+          {[...links, ...mobileExtraLinks].map((link) => {
+            const Icon = "Icon" in link ? link.Icon : undefined;
+            return (
+              <Link className="mobile-nav-link" href={link.href} key={link.href} onClick={closeMobile}>
+                {Icon ? <Icon size={17} aria-hidden="true" /> : null}
+                <span>{link.label}</span>
+              </Link>
+            );
+          })}
           <Link className="mobile-nav-cta" href="/form" onClick={closeMobile}>Formulir SIMPATI <ArrowRight size={16} /></Link>
         </nav>
       </div>}
