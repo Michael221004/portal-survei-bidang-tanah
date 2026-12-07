@@ -15,7 +15,7 @@ export default function TestimoniPage() {
   return (
     <>
       <PublicNavbar />
-      <main className="testimoni-page" id="isi-utama">
+      <main className="testimoni-page">
         <div className="container testimoni-container">
           <Link href="/" className="testimoni-back"><ArrowLeft size={16} /> Kembali ke Beranda</Link>
           <header className="testimoni-heading">
@@ -42,7 +42,7 @@ export default function TestimoniPage() {
               />
             </div>
             <div className="testimoni-media-foot">
-              <p>Jika dokumentasi tidak tampil, pastikan akses file Google Drive diatur menjadi “Siapa saja yang memiliki link – Pelihat”.</p>
+              <p>Apabila pratinjau tidak tampil pada peramban Anda, silakan buka dokumen secara langsung di tab baru.</p>
               <a href={DRIVE_OPEN_URL} target="_blank" rel="noreferrer">
                 Buka file di Google Drive <ExternalLink size={15} />
               </a>

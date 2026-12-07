@@ -23,8 +23,8 @@ export default function RekapKWPage() {
   const filtered = useMemo(() => { const q=query.trim().toLowerCase(); return rows.filter(r=>!q || r.kecamatan.toLowerCase().includes(q)); },[rows,query]);
   const sum = (key: "kw4"|"kw5"|"kw6") => filtered.reduce((s,r)=>s+Number(r[key]||0),0);
   const total = (r: Rekap) => Number(r.kw4||0)+Number(r.kw5||0)+Number(r.kw6||0);
-  return <><PublicNavbar/><main className="kw-public-page" id="isi-utama"><div className="kw-public-wrap">
-    <div className="kw-public-intro"><h1>Rekapitulasi KW Bidang Tanah</h1><p>Informasi jumlah data KW 4, KW 5, dan KW 6 berdasarkan kecamatan di Kota Bitung.</p></div>
+  return <><PublicNavbar/><main className="kw-public-page"><div className="kw-public-wrap">
+    <div className="kw-public-intro"><span>DATA INFORMASI SIMPATI</span><h1>Rekapitulasi KW Bidang Tanah</h1><p>Informasi jumlah data KW 4, KW 5, dan KW 6 berdasarkan kecamatan di Kota Bitung.</p></div>
     <section className="kw-public-panel">
       <div className="kw-public-toolbar"><label><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama kecamatan…" aria-label="Cari nama kecamatan"/></label><button type="button" className="btn secondary small" onClick={load} disabled={loading}><RefreshCw size={15}/> Perbarui</button></div>
       <div className="kw-summary"><div><span>Jumlah kecamatan</span><strong>{filtered.length}</strong></div><div><span>Total KW 4</span><strong>{sum("kw4").toLocaleString("id-ID")}</strong></div><div><span>Total KW 5</span><strong>{sum("kw5").toLocaleString("id-ID")}</strong></div><div><span>Total KW 6</span><strong>{sum("kw6").toLocaleString("id-ID")}</strong></div></div>

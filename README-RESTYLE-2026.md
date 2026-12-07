@@ -21,3 +21,11 @@ Tiga kelompok ini merupakan penyajian ringkas atas ruang lingkup dan tahapan yan
 Salin file yang berubah ke path yang sama di repository GitHub, lalu commit ke branch `main`. Jangan menghapus file lain. Setelah Vercel selesai deployment, periksa beranda, formulir, login admin, halaman daftar bidang belum dipetakan, dan halaman admin pengelolaan bidang.
 
 Catatan: proses instalasi dependensi dalam lingkungan penyusunan mengalami timeout, sehingga build produksi belum dapat diverifikasi di sini. Periksa hasil build Vercel setelah commit.
+
+
+## Pembaruan navigasi dan interaksi
+
+- Navigasi desktop memakai ikon Lucide dan menyediakan tautan langsung ke Hubungi Kami.
+- Menu Portal pada beranda memakai ikon untuk setiap layanan; bagian Hubungi Kami juga memakai ikon kanal kontak dan media sosial.
+- Carousel informasi mendukung tombol kiri/kanan, geser sentuh, gulir horizontal, dan auto-scroll yang berhenti sementara saat pengguna berinteraksi.
+- Sistem CSS tunggal pada `app/globals.css` tetap menjadi sumber gaya seluruh halaman publik dan admin; jangan mengganti file ini dengan stylesheet parsial.

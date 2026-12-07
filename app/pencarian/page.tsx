@@ -224,7 +224,7 @@ function SearchContent() {
   }
 
   return (
-    <main className="unmapped-page" id="isi-utama"><div className="unmapped-container">
+    <main className="unmapped-page"><div className="unmapped-container">
       <Link href="/" className="unmapped-back"><ArrowLeft size={16} /> Kembali ke Beranda</Link>
 
       <div className="search-view-switch" role="tablist" aria-label="Jenis informasi">
@@ -266,7 +266,7 @@ function SearchContent() {
         {!loading && !error && rows.length === 0 ? <div className="unmapped-empty">Tidak ada data yang cocok. Coba kata kunci lain.</div> :
           <ul className="search-results">
             {rows.map((r) => <li className="search-result" key={r.id}>
-              <div className="search-result-top"><strong>{r.last_owner || r.first_owner || "Tanpa nama"}</strong><span className="search-kw">{r.kw ? `KW ${r.kw}` : "KW —"}</span></div>
+              <div className="search-result-top"><strong>{r.last_owner || r.first_owner || "Tanpa nama"}</strong><span className="search-kw">{r.kw ? `KW ${r.kw}` : "KW belum tercatat"}</span></div>
               <p className="search-place">{r.kelurahan}, Kecamatan {r.kecamatan}</p>
               <dl>
                 <div><dt>Tahun pembuatan</dt><dd>{r.measurement_year ?? "—"}</dd></div>

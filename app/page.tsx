@@ -1,10 +1,8 @@
 import Link from "next/link";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Clock3, FileText, Lightbulb, ListChecks, Newspaper, PhoneCall, Search, Images, Facebook, Instagram, Mail, MapPin, Phone, Music2, Youtube } from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 import VisitorTracker from "@/components/VisitorTracker";
-import ScrollTrack from "@/components/ScrollTrack";
-import Reveal from "@/components/Reveal";
-import CountUp from "@/components/CountUp";
-import { IconArrow, IconCamera, IconChart, IconChat, IconChecklist, IconClock, IconForm, IconMail, IconParcel, IconParcelSearch, IconPeople, IconPhone, IconPin, IconQr, IconScreen, IconSync, IconTable } from "@/components/Icons";
+import InformasiCarousel from "@/components/InformasiCarousel";
 import { informasiItems } from "@/lib/informasi";
 import { isConfigured, supabase } from "@/lib/supabase";
 
@@ -105,46 +103,17 @@ const kwFacts = [
   ["100%", "Wilayah terpetakan foto udara", "Dapat dijadikan referensi verifikasi dan koreksi data spasial"],
 ] as const;
 
-const services = [
-  { href: "/form", title: "Formulir SIMPATI", text: "Sampaikan informasi letak dan data bidang tanah tanpa harus datang ke kantor.", main: true },
-  { href: "/pencarian", title: "Pencarian bidang", text: "Cari bidang tanah belum terpetakan berdasarkan nama pemilik atau kelurahan, lalu unduh tabelnya." },
-  { href: "/pencarian?tab=kw", title: "Rekapitulasi KW", text: "Jumlah data KW 4, 5, dan 6 per kecamatan dan kelurahan." },
-  { href: "/testimoni", title: "Dokumentasi", text: "Dokumentasi kegiatan dan testimoni para pihak." },
+const portalMenu = [
+  { href: "/form", icon: FileText, title: "Formulir SIMPATI", text: "Sampaikan informasi letak dan data bidang tanah." },
+  { href: "/pencarian", icon: Search, title: "Pencarian Bidang", text: "Cari bidang tanah belum terpetakan dan unduh tabelnya." },
+  { href: "/pencarian?tab=kw", icon: BarChart3, title: "Rekapitulasi KW", text: "Jumlah data KW 4, 5, dan 6 per kecamatan." },
+  { href: "/testimoni", icon: Images, title: "Testimoni dan Dokumentasi", text: "Lihat dokumentasi kegiatan dan testimoni SIMPATI." },
+  { href: "#informasi", icon: Newspaper, title: "Informasi dan Berita", text: "Panduan layanan dan informasi terbaru." },
+  { href: "#tentang", icon: BookOpen, title: "Tentang SIMPATI", text: "Latar belakang, kondisi, dan arah perubahan." },
+  { href: "#inovasi", icon: Lightbulb, title: "Terobosan dan Inovasi", text: "Lima komponen utama program." },
+  { href: "#alur", icon: ListChecks, title: "Tahapan dan Target", text: "Alur pelaksanaan, target, dan manfaat." },
+  { href: "#hubungi-kami", icon: PhoneCall, title: "Hubungi Kami", text: "Jam pelayanan, kontak, dan media sosial." },
 ] as const;
-
-/** Ikon tiap layanan: formulir, bidang + pencarian, tabel KW, kamera dokumentasi. */
-const serviceIcons: Record<(typeof services)[number]["href"], React.ReactNode> = {
-  "/form": <IconForm size={26} />,
-  "/pencarian": <IconParcelSearch size={26} />,
-  "/pencarian?tab=kw": <IconTable size={26} />,
-  "/testimoni": <IconCamera size={26} />,
-};
-
-/** Diagram bidang tanah: garis batas dan titik patok. Menggambarkan objek yang dipetakan program, bukan ilustrasi dekoratif. */
-function ParcelDiagram() {
-  const edge = "rgba(213,224,234,.38)";
-  const vertices: [number, number][] = [[170, 120], [330, 96], [392, 190], [352, 300], [196, 320], [128, 214]];
-  return (
-    <svg viewBox="0 0 520 420" role="img" aria-labelledby="parcel-title" focusable="false">
-      <title id="parcel-title">Diagram sebuah bidang tanah dengan enam titik batas, dikelilingi bidang-bidang tetangga</title>
-      <g className="pd-nb" fill="none" stroke={edge} strokeWidth="1.5" strokeLinejoin="round">
-        <polygon points="20,150 170,120 128,214 20,260" />
-        <polygon points="170,120 330,96 310,28 140,40" />
-        <polygon points="330,96 392,190 486,168 450,60 310,28" />
-        <polygon points="392,190 352,300 440,350 500,260 486,168" />
-        <polygon points="352,300 196,320 220,390 420,396 440,350" />
-        <polygon points="196,320 128,214 20,260 40,370 220,390" />
-      </g>
-      <polygon points="170,120 330,96 392,190 352,300 196,320 128,214" className="pd-main" pathLength={1} fill="#f5c12f" fillOpacity={0.07} stroke="#f5c12f" strokeWidth="3.5" strokeLinejoin="round" />
-      {vertices.map(([x, y], i) => <rect className="pd-v" style={{ "--i": i } as React.CSSProperties} key={`${x}-${y}`} x={x - 7} y={y - 7} width="14" height="14" fill="#f5c12f" stroke="#16314c" strokeWidth="2" />)}
-      <g className="pd-label">
-        <text x="262" y="214" textAnchor="middle" fill="#ffffff" fontFamily="var(--serif)" fontSize="24" fontWeight="700">Bidang tanah</text>
-        <text x="404" y="226" fill="#d5e0ea" fontSize="19">Titik batas</text>
-        <path d="M402 220 L394 196" stroke="#d5e0ea" strokeWidth="1.5" fill="none" />
-      </g>
-    </svg>
-  );
-}
 
 export default async function Home() {
   const stats = await getStats();
@@ -153,275 +122,309 @@ export default async function Home() {
     <>
       <VisitorTracker />
       <PublicNavbar />
-      <main className="simpati-home" id="isi-utama">
-        <section className="home-hero on-dark" id="beranda" aria-labelledby="judul-utama">
+      <main className="simpati-home">
+        <div className="institution-strip">
+          <div className="container institution-inner">
+            <span>Kantor Pertanahan Kota Bitung</span>
+            <span>Aksi Perubahan · Transformasi Pelayanan Pertanahan</span>
+          </div>
+        </div>
+
+        <section className="home-hero" id="beranda">
           <div className="container home-hero-grid">
-            <div>
-              <h1 id="judul-utama" className="rise rise-1">Data pertanahan yang lebih terhubung. Pemetaan yang lebih partisipatif.</h1>
-              <p className="hero-lead rise rise-2">
-                <strong>SIMPATI BITUNG</strong> (Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung) adalah upaya percepatan pemetaan bidang tanah terdaftar yang belum terpetakan, melalui kolaborasi Kantor Pertanahan, pemerintah kelurahan, dan masyarakat dengan dukungan platform digital.
+            <div className="home-hero-copy">
+              <p className="hero-overline">Inovasi Pelayanan Pertanahan Kota Bitung</p>
+              <h1>Data pertanahan yang lebih terhubung. Pemetaan yang lebih partisipatif.</h1>
+              <p className="hero-lead">
+                <strong>SIMPATI BITUNG</strong> (Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung) merupakan upaya percepatan pemetaan bidang tanah terdaftar yang belum terpetakan melalui kolaborasi Kantor Pertanahan, pemerintah kelurahan, dan masyarakat dengan dukungan platform digital.
               </p>
-              <div className="hero-actions rise rise-3">
-                <Link href="/form" className="btn btn-gold">Isi Formulir SIMPATI</Link>
-                <Link href="/pencarian" className="btn btn-line">Cari bidang tanah belum terpetakan</Link>
+              <div className="hero-links">
+                <Link href="/form" className="hero-primary-link">Sampaikan informasi bidang <ArrowUpRight size={17} /></Link>
+                <a href="#inovasi" className="hero-text-link">Jelajahi inovasi <ArrowDownRight size={16} /></a>
               </div>
             </div>
-            <figure className="hero-fig">
-              <ParcelDiagram />
-              <figcaption>Pemetaan partisipatif menempatkan batas bidang tanah seperti ini pada peta digital.</figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <section className="sec sec-white" id="layanan" aria-labelledby="judul-layanan">
-          <div className="container">
-            <h2 className="sr-only" id="judul-layanan">Layanan portal</h2>
-            <ul className="service-list">
-              {services.map((item) => (
-                <li className={"main" in item ? "service-main" : undefined} key={item.href}>
-                  <Link href={item.href}>
-                    <span className="tile" aria-hidden="true">{serviceIcons[item.href]}</span>
-                    <h3>{item.title}</h3>
-                    <p>{item.text}</p>
-                    <span className="go" aria-hidden="true"><IconArrow size={20} /></span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="sec" id="informasi">
-          <div className="container">
-            <div className="sec-head">
-              <h2>Panduan dan informasi</h2>
-              <p>Cara memakai layanan SIMPATI dan penjelasan singkat tentang program.</p>
+            <div className="hero-side">
+              <aside className="hero-focus" aria-label="Fokus program">
+                <p className="hero-focus-label">Fokus program</p>
+                <p className="hero-focus-key"><span>PEMUTAKHIRAN</span><span>DATA</span><span>PERTANAHAN</span></p>
+                <p className="hero-focus-text">Peningkatan kualitas, kelengkapan, dan validitas data bidang tanah melalui kolaborasi dan pemetaan partisipatif.</p>
+            </aside>
+              <nav className="hero-menu" aria-label="Menu portal">
+                <p className="hero-menu-title">Menu portal</p>
+                <ul>
+                  {portalMenu.map(({ href, icon: Icon, title }) => (
+                    <li key={title}>
+                      {href.startsWith("#")
+                        ? <a href={href}><Icon size={17} /><span>{title}</span><ArrowUpRight size={14} /></a>
+                        : <Link href={href}><Icon size={17} /><span>{title}</span><ArrowUpRight size={14} /></Link>}
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             </div>
-            <Reveal>
-              <ScrollTrack label="Panduan dan informasi">
-                {informasiItems.map((item) => (
-                  <li className="tcard info-card" key={item.id}>
-                    <Link href={item.href ?? "/"} draggable={false}>
-                      {item.image && <img className={item.fit === "contain" ? "is-contain" : undefined} src={item.image} alt="" width={320} height={213} loading="lazy" decoding="async" draggable={false} />}
-                      <div className="tcard-body">
-                        <span className="info-cat">{item.category}{item.date ? `, ${item.date}` : ""}</span>
-                        <h3>{item.title}</h3>
-                        <p>{item.summary}</p>
-                        <span className="card-go">Buka<IconArrow size={18} /></span>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ScrollTrack>
-            </Reveal>
           </div>
         </section>
 
-        <section className="sec sec-tint" id="kondisi">
+
+        <section className="home-section section-warm info-section" id="informasi">
+          <div className="container">
+            <div className="info-head">
+              <div>
+                <span className="info-kicker">Informasi</span>
+                <h2>Informasi dan berita SIMPATI</h2>
+                <p>Panduan layanan dan informasi terbaru seputar pemetaan bidang tanah di Kota Bitung. Geser ke samping untuk melihat lainnya.</p>
+              </div>
+              <Link href="/pencarian" className="text-link">Cari bidang tanah <ArrowUpRight size={16} /></Link>
+            </div>
+            <InformasiCarousel items={[...informasiItems]} />
+          </div>
+        </section>
+
+        <section className="home-section section-paper" id="tentang">
           <div className="container split">
-            <div className="sec-head split-head">
+            <div className="split-head">
+              <h2>Latar belakang dan arah perubahan</h2>
+              <figure className="about-figure">
+                <img src="/kantah-simpati.webp" alt="SIMPATI adalah program layanan dari Kantor Pertanahan Kota Bitung" width={1200} height={1152} loading="lazy" decoding="async" />
+              </figure>
+            </div>
+            <div className="split-body">
+              <p className="lead-text">
+                SIMPATI BITUNG mendorong pergeseran dari proses yang internal-sentris menuju pemutakhiran data pertanahan yang kolaboratif, berbasis data, dan melibatkan masyarakat serta perangkat kelurahan.
+              </p>
+              <p>
+                Bidang tanah KW 4, KW 5, dan KW 6 adalah bidang yang secara administratif telah bersertipikat, tetapi belum memiliki representasi spasial yang valid dalam peta pertanahan digital. Fokus SIMPATI BITUNG adalah mempercepat penanganannya di Kantor Pertanahan Kota Bitung melalui lima komponen utama yang dijelaskan pada bagian berikut.
+              </p>
+              <p>
+                Kegiatan ini berkaitan dengan tugas dan fungsi Kantor Pertanahan dalam Pasal 21 Peraturan Menteri ATR/Kepala BPN Nomor 17 Tahun 2020, khususnya survei dan pemetaan serta modernisasi pelayanan pertanahan berbasis elektronik, dan berada dalam lingkup tugas Seksi Survei dan Pemetaan.
+              </p>
+              <p>
+                SIMPATI BITUNG merupakan adopsi dan adaptasi praktik baik dari studi lapangan di Kantor Pertanahan Kabupaten Jember, yang menunjukkan bahwa peningkatan kualitas data ditentukan juga oleh keterlibatan pemerintah kelurahan, masyarakat, dan pemangku kepentingan lainnya.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-warm" id="kondisi">
+          <div className="container split">
+            <div className="split-head">
               <h2>Mengapa KW 4, 5, dan 6 perlu dipercepat</h2>
               <p>Bidang yang belum terpetakan secara valid menghambat pelayanan pertanahan dan pencapaian Kota Lengkap.</p>
             </div>
-            <div>
-              <dl className="fact-list">
+            <div className="split-body">
+              <dl className="portal-metrics metrics-three">
                 {kwFacts.map(([value, label, note]) => (
-                  <div key={label}><dd><CountUp value={Number(value.replace(/\D/g, ""))} suffix={value.endsWith("%") ? "%" : ""} /></dd><dt>{label}</dt><small>{note}</small></div>
+                  <div key={label}><dt>{label}</dt><dd>{value}</dd><small>{note}</small></div>
                 ))}
               </dl>
-              <p className="source-note">Sumber: Bab II dokumen RAP SIMPATI BITUNG.</p>
-              <div className="prose" style={{ marginTop: 28 }}>
-                <p>Kondisi ini umumnya disebabkan oleh pendaftaran tanah masa lalu yang berbasis dokumen manual, keterbatasan data koordinat pada sertipikat lama, belum optimalnya integrasi data analog ke sistem digital, perubahan kondisi fisik lapangan, serta keterbatasan sumber daya untuk validasi dan pemutakhiran data spasial.</p>
-                <p>Dampaknya terasa pada pemeliharaan data, peralihan hak, pemecahan atau penggabungan bidang, dan layanan informasi pertanahan, serta berpotensi menimbulkan tumpang tindih data, konflik batas, dan ketidakpastian lokasi bidang tanah.</p>
-              </div>
+              <p>
+                Kondisi ini umumnya disebabkan oleh pendaftaran tanah masa lalu yang berbasis dokumen manual, keterbatasan data koordinat pada sertipikat lama, belum optimalnya integrasi data analog ke sistem digital, perubahan kondisi fisik lapangan, serta keterbatasan sumber daya untuk validasi dan pemutakhiran data spasial.
+              </p>
+              <p>
+                Dampaknya terasa pada pemeliharaan data, peralihan hak, pemecahan atau penggabungan bidang, dan layanan informasi pertanahan, serta berpotensi menimbulkan tumpang tindih data, konflik batas, dan ketidakpastian lokasi bidang tanah.
+              </p>
             </div>
           </div>
         </section>
 
-        <section className="sec sec-white" id="tentang">
+        <section className="home-section section-paper" id="inovasi">
           <div className="container split">
-            <div className="sec-head split-head">
-              <h2>Latar belakang dan arah perubahan</h2>
-            </div>
-            <div className="prose">
-              <p className="lead-text">SIMPATI BITUNG mendorong pergeseran dari proses yang internal-sentris menuju pemutakhiran data pertanahan yang kolaboratif, berbasis data, dan melibatkan masyarakat serta perangkat kelurahan.</p>
-              <p>Bidang tanah KW 4, KW 5, dan KW 6 adalah bidang yang secara administratif telah bersertipikat, tetapi belum memiliki representasi spasial yang valid dalam peta pertanahan digital. Fokus SIMPATI BITUNG adalah mempercepat penanganannya di Kantor Pertanahan Kota Bitung melalui lima komponen utama yang dijelaskan pada bagian berikut.</p>
-              <p>Kegiatan ini berkaitan dengan tugas dan fungsi Kantor Pertanahan dalam Pasal 21 Peraturan Menteri ATR/Kepala BPN Nomor 17 Tahun 2020, khususnya survei dan pemetaan serta modernisasi pelayanan pertanahan berbasis elektronik, dan berada dalam lingkup tugas Seksi Survei dan Pemetaan.</p>
-              <p>SIMPATI BITUNG merupakan adopsi dan adaptasi praktik baik dari studi lapangan di Kantor Pertanahan Kabupaten Jember, yang menunjukkan bahwa peningkatan kualitas data ditentukan juga oleh keterlibatan pemerintah kelurahan, masyarakat, dan pemangku kepentingan lainnya.</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="sec" id="inovasi">
-          <div className="container split">
-            <div className="sec-head split-head">
+            <div className="split-head">
               <h2>Terobosan dan inovasi utama</h2>
               <p>Lima komponen utama yang menghubungkan penataan data, teknologi digital, dan keterlibatan masyarakat.</p>
             </div>
-            <ol className="num-list">
-              {innovations.map((item) => (
-                <li className="num-item" id={`inovasi-${item.number}`} key={item.number}>
-                  <span className="n" aria-hidden="true">{item.number}</span>
-                  <div>
-                    <p className="tag">{item.label}</p>
-                    <h3>{item.title}</h3>
-                    <p>{item.description}</p>
-                    <p className="outcome">{item.result}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="sec sec-white" id="platform">
-          <div className="container split">
-            <div className="sec-head split-head">
-              <h2>Teknologi sebagai penghubung, bukan penghalang</h2>
-              <p>Platform berbagi data mempermudah akses dan koordinasi para pemangku kepentingan tanpa harus selalu datang ke Kantor Pertanahan, dengan tetap berpedoman pada ketentuan akses informasi publik.</p>
-              <Link href="/form" className="text-link">Buka Formulir SIMPATI</Link>
-            </div>
-            <dl className="term-list">
-              {tools.map(([name, text], i) => (
-                <div className="term-row" key={name}><dt><span className="tile sm" aria-hidden="true">{[<IconForm key="f" />, <IconQr key="q" />, <IconTable key="t" />, <IconChat key="c" />][i]}</span>{name}</dt><dd>{text}</dd></div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        <section className="sec sec-tint" id="alur">
-          <div className="container">
-            <div className="sec-head">
-              <h2>Dari persiapan hingga evaluasi</h2>
-              <p>Enam tahap pelaksanaan disusun berurutan agar proses dapat dipantau dan ditindaklanjuti.</p>
-            </div>
-            <Reveal>
-              <ScrollTrack label="Tahapan pelaksanaan" hint="Geser untuk mengikuti tahapan dari awal sampai akhir">
-                {milestones.map(([number, title, time, description], i) => (
-                  <li className="tcard step-card" key={number}>
-                    <div className="step-top">
-                      <span className="tile" aria-hidden="true">{[<IconChecklist key="a" />, <IconScreen key="b" />, <IconPeople key="c" />, <IconParcel key="d" />, <IconSync key="e" />, <IconChart key="f" />][i]}</span>
-                      <span className="n" aria-hidden="true">{number}</span>
+            <div className="split-body">
+              <ol className="innovation-list">
+                {innovations.map((item) => (
+                  <li className="innovation-item" id={`inovasi-${item.number}`} key={item.number}>
+                    <span className="innovation-number" aria-hidden="true">{item.number}</span>
+                    <div className="innovation-copy">
+                      <p className="innovation-label">{item.label}</p>
+                      <h3>{item.title}</h3>
+                      <p>{item.description}</p>
+                      <p className="innovation-result">{item.result}</p>
                     </div>
-                    <h3>{title}</h3>
-                    <span className="when">{time}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-warm" id="platform">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Teknologi sebagai penghubung, bukan penghalang</h2>
+              <p>Platform berbagi data dirancang untuk mempermudah akses dan koordinasi para pemangku kepentingan tanpa harus selalu datang ke Kantor Pertanahan, dengan tetap berpedoman pada ketentuan akses informasi publik.</p>
+              <Link href="/form" className="text-link">Buka Formulir SIMPATI <ArrowUpRight size={16} /></Link>
+            </div>
+            <div className="split-body">
+              <dl className="tool-list">
+                {tools.map(([name, text]) => (
+                  <div className="tool-row" key={name}>
+                    <dt>{name}</dt>
+                    <dd>{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-paper" id="alur">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Dari persiapan hingga evaluasi</h2>
+              <p>Tahapan pelaksanaan disusun bertahap agar proses dapat dipantau dan ditindaklanjuti.</p>
+            </div>
+            <div className="split-body">
+              <ol className="milestone-list">
+                {milestones.map(([number, title, time, description]) => (
+                  <li className="milestone-row" key={number}>
+                    <span className="milestone-number" aria-hidden="true">{number}</span>
+                    <div className="milestone-title"><h3>{title}</h3><span>{time}</span></div>
                     <p>{description}</p>
                   </li>
                 ))}
-              </ScrollTrack>
-            </Reveal>
+              </ol>
+            </div>
           </div>
         </section>
 
-        <section className="sec sec-white" id="target">
-          <div className="container cols-2">
-            <div>
-              <div className="sec-head">
-                <h2>Target capaian</h2>
-                <p>Capaian jangka pendek, menengah, dan panjang, selaras dengan tujuan aksi perubahan.</p>
-              </div>
-              <dl className="term-list stacked">
+        <section className="home-section section-warm" id="target">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Target capaian</h2>
+              <p>Capaian jangka pendek, menengah, dan panjang disusun selaras dengan tujuan aksi perubahan.</p>
+            </div>
+            <div className="split-body">
+              <dl className="tool-list">
                 {targets.map(([name, text]) => (
-                  <div className="term-row" key={name}><dt>{name}</dt><dd>{text}</dd></div>
-                ))}
-              </dl>
-            </div>
-            <div id="pihak">
-              <div className="sec-head">
-                <h2>Para pihak yang terlibat</h2>
-                <p>Kolaborasi antara Kantor Pertanahan, pemerintah kelurahan, dan masyarakat.</p>
-              </div>
-              <dl className="term-list stacked">
-                {stakeholders.map(([name, text]) => (
-                  <div className="term-row" key={name}><dt>{name}</dt><dd>{text}</dd></div>
+                  <div className="tool-row" key={name}>
+                    <dt>{name}</dt>
+                    <dd>{text}</dd>
+                  </div>
                 ))}
               </dl>
             </div>
           </div>
         </section>
 
-        <section className="sec" id="manfaat">
-          <div className="container">
-            <div className="sec-head">
+        <section className="home-section section-paper" id="pihak">
+          <div className="container split">
+            <div className="split-head">
+              <h2>Para pihak yang terlibat</h2>
+              <p>Pemetaan partisipatif berjalan melalui kolaborasi antara Kantor Pertanahan, pemerintah kelurahan, dan masyarakat.</p>
+            </div>
+            <div className="split-body">
+              <dl className="tool-list">
+                {stakeholders.map(([name, text]) => (
+                  <div className="tool-row" key={name}>
+                    <dt>{name}</dt>
+                    <dd>{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-warm section-benefit" id="manfaat">
+          <div className="container split">
+            <div className="split-head">
               <h2>Manfaat yang dituju</h2>
               <p>Pemetaan partisipatif dan pembersihan data memutus rantai birokrasi pemutakhiran data yang tidak efisien.</p>
             </div>
-            <ol className="benefit-grid">
-              {benefits.map(([number, title, text]) => (
-                <li className="benefit-item" key={number}>
-                  <span className="n" aria-hidden="true">{number}</span>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="split-body">
+              <ol className="benefit-list">
+                {benefits.map(([number, title, text]) => (
+                  <li className="benefit-row" key={number}>
+                    <span className="benefit-number" aria-hidden="true">{number}</span>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </section>
 
-        <section className="sec sec-white" id="profil">
+        <section className="home-section section-paper" id="statistik">
           <div className="container split">
-            <div className="sec-head split-head">
+            <div className="split-head">
+              <h2>Aktivitas portal</h2>
+              <p>Angka berikut merupakan aktivitas pada portal SIMPATI, bukan jumlah bidang tanah yang telah tervalidasi atau terpetakan.</p>
+            </div>
+            <div className="split-body">
+              <dl className="portal-metrics">
+                <div><dt>Kunjungan portal</dt><dd>{stats.visitors.toLocaleString("id-ID")}</dd><small>Total kunjungan yang tercatat</small></div>
+                <div><dt>Formulir masuk</dt><dd>{stats.submissions.toLocaleString("id-ID")}</dd><small>Pengiriman formulir melalui portal</small></div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="home-section section-warm" id="profil">
+          <div className="container split">
+            <div className="split-head">
               <h2>Kantor Pertanahan Kota Bitung</h2>
             </div>
-            <div>
-              <div className="prose">
-                <p className="lead-text">Unit pelaksana teknis Kementerian ATR/BPN di bawah Kantor Wilayah BPN Provinsi Sulawesi Utara, berlokasi di Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung.</p>
-                <p>Berkomitmen pada integritas, profesionalisme, dan transparansi, Kantor Pertanahan Kota Bitung meraih predikat Wilayah Bebas dari Korupsi (WBK) dari Kementerian PANRB pada 27 November 2023.</p>
-              </div>
-              <h3 style={{ marginTop: 40, color: "var(--navy)", fontSize: 19 }}>Aktivitas portal</h3>
-              <dl className="metric-pair" style={{ marginTop: 12 }}>
-                <div><dt>Kunjungan portal</dt><dd><CountUp value={stats.visitors} /></dd><small>Total kunjungan yang tercatat</small></div>
-                <div><dt>Formulir masuk</dt><dd><CountUp value={stats.submissions} /></dd><small>Pengiriman formulir melalui portal</small></div>
-              </dl>
-              <p className="fine-print">Angka ini mencatat aktivitas portal, bukan jumlah bidang tanah yang telah tervalidasi atau terpetakan.</p>
+            <div className="split-body">
+              <p className="lead-text">
+                Unit pelaksana teknis Kementerian ATR/BPN di bawah Kantor Wilayah BPN Provinsi Sulawesi Utara, berlokasi di Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung.
+              </p>
+              <p>
+                Berkomitmen pada integritas, profesionalisme, dan transparansi, Kantor Pertanahan Kota Bitung meraih predikat Wilayah Bebas dari Korupsi (WBK) dari Kementerian PANRB pada 27 November 2023.
+              </p>
             </div>
           </div>
         </section>
 
-        <section className="sec sec-tint" id="hubungi-kami">
+        <section className="home-section section-paper contact-section" id="hubungi-kami">
           <div className="container split">
-            <div className="sec-head split-head">
+            <div className="split-head">
               <h2>Hubungi Kami</h2>
-              <p>Untuk informasi dan kebutuhan pelayanan pertanahan, hubungi Kantor Pertanahan Kota Bitung melalui kanal berikut.</p>
+              <p>Untuk informasi dan kebutuhan pelayanan pertanahan, silakan menghubungi Kantor Pertanahan Kota Bitung melalui kanal berikut.</p>
             </div>
-            <dl className="contact-list">
-              <div className="contact-row"><dt><IconClock size={20} />Jam pelayanan</dt><dd>Senin sampai Jumat, 08.00 sampai 16.00 WITA<small>Sabtu (PELATARAN), 09.00 sampai 14.00 WITA</small></dd></div>
-              <div className="contact-row"><dt><IconPhone size={20} />Telepon</dt><dd><a href="tel:+6282353402431">0823-5340-2431</a></dd></div>
-              <div className="contact-row"><dt><IconMail size={20} />Email</dt><dd><a href="mailto:seksispkantahkotabitung@gmail.com">seksispkantahkotabitung@gmail.com</a></dd></div>
-              <div className="contact-row"><dt><IconPin size={20} />Alamat</dt><dd>Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung</dd></div>
-              <div className="contact-row">
-                <dt>Media sosial</dt>
-                <dd>
-                  <ul className="social-links">
-                    <li><a href="https://www.instagram.com/kantahkotbitung/" target="_blank" rel="noreferrer">Instagram @kantahkotbitung</a></li>
-                    <li><a href="https://www.tiktok.com/@kantahkotbitung" target="_blank" rel="noreferrer">TikTok @kantahkotbitung</a></li>
-                    <li><a href="https://x.com/kantahkotbitung" target="_blank" rel="noreferrer">X @kantahkotbitung</a></li>
-                    <li><a href="https://www.facebook.com/atrbpnbitung" target="_blank" rel="noreferrer">Facebook atrbpnbitung</a></li>
-                    <li><a href="https://www.youtube.com/results?search_query=Kantah+Bitung" target="_blank" rel="noreferrer">YouTube Kantah Bitung</a></li>
-                  </ul>
-                </dd>
+            <div className="split-body contact-content">
+              <div className="contact-hours">
+                <div className="contact-icon"><Clock3 size={21} /></div>
+                <div><h3>Jam Pelayanan</h3><p>Senin–Jumat: 08.00–16.00 WITA</p><p><strong>PELATARAN</strong> · Sabtu: 09.00–14.00 WITA</p></div>
               </div>
-            </dl>
+              <div className="contact-details">
+                <a className="contact-detail" href="tel:+6282353402431"><span className="contact-icon"><Phone size={20} /></span><span><b>Telepon</b><small>0823-5340-2431</small></span></a>
+                <a className="contact-detail" href="mailto:seksispkantahkotabitung@gmail.com"><span className="contact-icon"><Mail size={20} /></span><span><b>Email</b><small>seksispkantahkotabitung@gmail.com</small></span></a>
+                <div className="contact-detail"><span className="contact-icon"><MapPin size={20} /></span><span><b>Alamat</b><small>Jln. Stadion Duasudara, Kelurahan Manembo-nembo, Kecamatan Matuari, Kota Bitung</small></span></div>
+              </div>
+              <div className="contact-social-block">
+                <h3>Media Sosial Kantah Kota Bitung</h3>
+                <div className="contact-socials">
+                  <a href="https://www.instagram.com/kantahkotbitung/" target="_blank" rel="noreferrer"><Instagram size={18} /> Instagram <span>@kantahkotbitung</span></a>
+                  <a href="https://www.tiktok.com/@kantahkotbitung" target="_blank" rel="noreferrer"><Music2 size={18} /> TikTok <span>@kantahkotbitung</span></a>
+                  <a href="https://x.com/kantahkotbitung" target="_blank" rel="noreferrer"><span className="social-x-mark">𝕏</span> X <span>@kantahkotbitung</span></a>
+                  <a href="https://www.facebook.com/atrbpnbitung" target="_blank" rel="noreferrer"><Facebook size={18} /> Facebook <span>atrbpnbitung</span></a>
+                  <a href="https://www.youtube.com/results?search_query=Kantah+Bitung" target="_blank" rel="noreferrer"><Youtube size={18} /> YouTube <span>Kantah Bitung</span></a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="closing-band">
+          <div className="container closing-inner">
+            <h2>Kenali lokasi. Lengkapi informasi. Dukung pemetaan partisipatif.</h2>
+            <Link href="/form" className="closing-button">Formulir SIMPATI <ArrowRight size={17} /></Link>
           </div>
         </section>
       </main>
 
-      <footer className="institution-footer on-dark">
+      <footer className="institution-footer">
         <div className="container footer-main">
           <div className="footer-identity">
-            <span className="footer-logo-wrap"><img src="/logo-simpati-bpn.png" alt="" className="brand-logo" width={48} height={48} /></span>
-            <div>
-              <strong>SIMPATI BITUNG</strong>
-              <p>Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung. Program Kantor Pertanahan Kota Bitung.</p>
-            </div>
+            <span className="footer-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" width={44} height={44} /></span>
+            <div><strong>SIMPATI BITUNG</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung</small></div>
           </div>
-          <ul className="footer-links">
-            <li><Link href="/form">Formulir SIMPATI</Link></li>
-            <li><Link href="/pencarian">Pencarian bidang</Link></li>
-            <li><Link href="/rekap-kw">Rekapitulasi KW</Link></li>
-            <li><Link href="/#hubungi-kami">Hubungi Kami</Link></li>
-            <li><Link href="/admin">Akses administrator</Link></li>
-          </ul>
+          <div className="footer-links"><Link href="/form">Formulir SIMPATI</Link><Link href="/pencarian">Pencarian bidang</Link><Link href="/admin">Akses administrator</Link><a href="#hubungi-kami">Hubungi Kami</a></div>
         </div>
         <div className="container footer-legal"><span>Portal informasi dan pendataan survei bidang tanah.</span><span>© {new Date().getFullYear()} SIMPATI BITUNG</span></div>
       </footer>
