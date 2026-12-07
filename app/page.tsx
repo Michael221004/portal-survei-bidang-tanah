@@ -104,9 +104,9 @@ const kwFacts = [
 ] as const;
 
 const portalMenu = [
-  { href: "/form", icon: FileText, title: "Formulir SIMPATI", text: "Sampaikan informasi letak dan data bidang tanah.", primary: true },
+  { href: "/form", icon: FileText, title: "Formulir SIMPATI", text: "Sampaikan informasi letak dan data bidang tanah." },
   { href: "/pencarian", icon: Search, title: "Pencarian Bidang", text: "Cari bidang tanah belum terpetakan dan unduh tabelnya." },
-  { href: "/rekap-kw", icon: BarChart3, title: "Rekapitulasi KW", text: "Jumlah data KW 4, 5, dan 6 per kecamatan." },
+  { href: "/pencarian?tab=kw", icon: BarChart3, title: "Rekapitulasi KW", text: "Jumlah data KW 4, 5, dan 6 per kecamatan." },
   { href: "#informasi", icon: Newspaper, title: "Informasi dan Berita", text: "Panduan layanan dan informasi terbaru." },
   { href: "#tentang", icon: BookOpen, title: "Tentang SIMPATI", text: "Latar belakang, kondisi, dan arah perubahan." },
   { href: "#inovasi", icon: Lightbulb, title: "Terobosan dan Inovasi", text: "Lima komponen utama program." },
@@ -142,29 +142,28 @@ export default async function Home() {
                 <a href="#inovasi" className="hero-text-link">Jelajahi inovasi <ArrowDownRight size={16} /></a>
               </div>
             </div>
-            <aside className="hero-focus" aria-label="Fokus program">
-              <p className="hero-focus-label">Fokus program</p>
-              <p className="hero-focus-key">KW 4 · 5 · 6</p>
-              <p className="hero-focus-text">Percepatan peningkatan kualitas data bidang tanah bersertipikat yang belum terpetakan atau belum valid pada sistem pertanahan.</p>
+            <div className="hero-side">
+              <aside className="hero-focus" aria-label="Fokus program">
+                <p className="hero-focus-label">Fokus program</p>
+                <p className="hero-focus-key">KW 4 · 5 · 6</p>
+                <p className="hero-focus-text">Percepatan peningkatan kualitas data bidang tanah bersertipikat yang belum terpetakan atau belum valid pada sistem pertanahan.</p>
             </aside>
+              <nav className="hero-menu" aria-label="Menu portal">
+                <p className="hero-menu-title">Menu portal</p>
+                <ul>
+                  {portalMenu.map(({ href, icon: Icon, title }) => (
+                    <li key={title}>
+                      {href.startsWith("#")
+                        ? <a href={href}><Icon size={17} /><span>{title}</span><ArrowUpRight size={14} /></a>
+                        : <Link href={href}><Icon size={17} /><span>{title}</span><ArrowUpRight size={14} /></Link>}
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
           </div>
         </section>
 
-        <section className="home-section section-paper portal-menu-section" id="menu" aria-labelledby="menu-title">
-          <div className="container">
-            <div className="portal-menu-head">
-              <span className="info-kicker">Menu portal</span>
-              <h2 id="menu-title">Apa yang bisa Anda lakukan di portal ini</h2>
-            </div>
-            <div className="portal-menu-grid">
-              {portalMenu.map(({ href, icon: Icon, title, text, ...rest }) => {
-                const inner = (<><span className="portal-menu-icon"><Icon size={22} /></span><span className="portal-menu-copy"><b>{title}</b><small>{text}</small></span><ArrowUpRight size={16} className="portal-menu-arrow" /></>);
-                const cls = "portal-menu-card" + ("primary" in rest ? " is-primary" : "");
-                return href.startsWith("#") ? <a key={title} href={href} className={cls}>{inner}</a> : <Link key={title} href={href} className={cls}>{inner}</Link>;
-              })}
-            </div>
-          </div>
-        </section>
 
         <section className="home-section section-warm info-section" id="informasi">
           <div className="container">
