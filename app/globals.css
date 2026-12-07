@@ -284,3 +284,153 @@ p { margin: 0; }
   .footer-main { grid-template-columns: minmax(0, 1fr) auto; gap: 64px; }
   .footer-legal { flex-direction: row; justify-content: space-between; }
 }
+
+
+/* ==========================================================================
+   SIMPATI MOTION LAYER — visual polish, tactile interactions, and carousels
+   Progressive enhancement: keeps existing content, routes, and data logic.
+   ========================================================================== */
+:root {
+  --gold-soft: #fff2c5;
+  --surface: #fff;
+  --shadow-soft: 0 12px 34px rgba(14, 34, 55, .08);
+  --shadow-lift: 0 20px 48px rgba(14, 34, 55, .14);
+  --ease-out: cubic-bezier(.2,.75,.25,1);
+}
+::selection { background: rgba(245,193,47,.38); color: var(--navy-deep); }
+body {
+  background:
+    radial-gradient(ellipse at 8% 2%, rgba(245,193,47,.10), transparent 27rem),
+    linear-gradient(180deg, #fbfcfd 0%, var(--paper) 48%, #f7f8fa 100%);
+}
+.gov-strip { letter-spacing: .015em; }
+.public-header {
+  background: rgba(255,255,255,.92);
+  border-bottom-color: rgba(22,49,76,.12);
+  box-shadow: 0 5px 24px rgba(14,34,55,.045);
+  backdrop-filter: blur(16px);
+}
+.brand-logo-wrap { border-radius: 14px; box-shadow: 0 5px 14px rgba(14,34,55,.16); }
+.brand-copy strong { letter-spacing: .035em; }
+.desktop-nav { align-items: center; gap: 3px; }
+.desktop-nav a {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 42px; padding: 8px 10px; border-radius: 10px;
+  color: #40566b; font-size: 14px; font-weight: 650;
+  transition: color .22s var(--ease-out), background .22s var(--ease-out), transform .22s var(--ease-out);
+}
+.desktop-nav a:hover, .desktop-nav a[aria-current="page"] {
+  color: var(--navy); background: #eef3f7; transform: translateY(-1px);
+}
+.btn {
+  border-radius: 12px; box-shadow: 0 5px 12px rgba(14,34,55,.10);
+  transition: transform .24s var(--ease-out), box-shadow .24s var(--ease-out), background .2s ease, border-color .2s ease;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(14,34,55,.16); }
+.btn-gold { box-shadow: 0 7px 18px rgba(245,193,47,.24); }
+.mobile-menu-toggle { border-radius: 11px; gap: 7px; }
+.mobile-nav-panel { box-shadow: 0 18px 36px rgba(14,34,55,.13); }
+.mobile-nav-link { border-radius: 10px; }
+
+/* Give the hero a more dimensional, editorial presence without changing copy. */
+.home-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  background:
+    radial-gradient(circle at 88% 14%, rgba(245,193,47,.17), transparent 18rem),
+    radial-gradient(circle at 8% 92%, rgba(82,143,190,.20), transparent 23rem),
+    linear-gradient(135deg, #0e2237 0%, #163b5d 58%, #0b4a7a 100%);
+}
+.home-hero::before, .home-hero::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  border: 1px solid rgba(255,255,255,.13); border-radius: 50%;
+}
+.home-hero::before { width: 440px; height: 440px; right: -170px; top: -230px; box-shadow: 0 0 0 34px rgba(255,255,255,.025), 0 0 0 70px rgba(255,255,255,.02); }
+.home-hero::after { width: 240px; height: 240px; right: 12%; bottom: -190px; }
+.hero-fig img { filter: drop-shadow(0 24px 32px rgba(0,0,0,.22)); }
+.hero-lead, .lead-text { text-wrap: pretty; }
+
+/* Make information rows and benefit items feel like touch-friendly surfaces. */
+.info-list { border-top: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.info-row a {
+  height: 100%; padding: 13px; border: 1px solid rgba(22,49,76,.10);
+  border-radius: 16px; background: rgba(255,255,255,.86);
+  box-shadow: 0 4px 14px rgba(14,34,55,.035);
+  transition: transform .28s var(--ease-out), box-shadow .28s var(--ease-out), border-color .28s ease;
+}
+.info-row a:hover { transform: translateY(-4px); border-color: rgba(11,74,122,.28); box-shadow: var(--shadow-soft); text-decoration: none; }
+.info-row img { border: 0; border-radius: 11px; }
+.info-row h3 { transition: color .2s ease; }
+@media (min-width: 768px) {
+  .info-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  .info-row a { grid-template-columns: 132px minmax(0,1fr); gap: 18px; padding: 14px; }
+  .info-row img { width: 132px; height: 104px; }
+}
+.benefit-grid { display: flex; gap: 14px; overflow-x: auto; padding: 5px 2px 22px; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: #b9c7d3 transparent; }
+.benefit-item {
+  flex: 0 0 min(82vw, 330px); min-width: 0; padding: 23px;
+  border: 1px solid rgba(22,49,76,.11); border-top: 4px solid var(--gold);
+  border-radius: 16px; background: linear-gradient(150deg,#fff,#f8fafc);
+  box-shadow: 0 6px 18px rgba(14,34,55,.045);
+  scroll-snap-align: start;
+  transition: transform .28s var(--ease-out), box-shadow .28s var(--ease-out);
+}
+.benefit-item:hover { transform: translateY(-5px); box-shadow: var(--shadow-soft); }
+.benefit-item .n { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--gold-soft); color: var(--gold-ink); }
+@media (min-width: 900px) { .benefit-item { flex-basis: calc((100% - 28px)/3); } }
+
+/* Steps become a horizontal, swipeable timeline on small screens. */
+@media (max-width: 767px) {
+  .step-list { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 18px; border-top: 0; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+  .step-row {
+    flex: 0 0 min(82vw, 310px); min-height: 190px; padding: 18px;
+    border: 1px solid rgba(22,49,76,.12); border-radius: 15px;
+    background: #fff; box-shadow: 0 5px 16px rgba(14,34,55,.05);
+    scroll-snap-align: start;
+  }
+}
+.sec { position: relative; }
+.sec-head h2 { letter-spacing: -.025em; }
+.benefit-item h3, .info-row h3, .step-row h3 { letter-spacing: -.012em; }
+
+/* Consistent interaction feedback for links, tiles, tables and admin tools. */
+a, button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
+a:not(.btn):not(.brand):not(.mobile-nav-link) { transition: color .2s ease; }
+.cari-card, .search-result, .parcel-admin-card, .testimoni-media, .unmapped-card,
+.admin-card, .stat-card {
+  border-radius: 16px;
+  transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), border-color .2s ease;
+}
+.cari-card:hover, .search-result:hover, .parcel-admin-card:hover, .testimoni-media:hover {
+  box-shadow: var(--shadow-soft);
+}
+input, textarea, select {
+  border-radius: 10px;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: #3978a8 !important;
+  box-shadow: 0 0 0 4px rgba(57,120,168,.13);
+}
+table { border-collapse: separate; border-spacing: 0; }
+th { letter-spacing: .025em; }
+tbody tr { transition: background .18s ease; }
+tbody tr:hover { background: rgba(11,74,122,.045); }
+
+/* Motion is subtle, short, and disabled for visitors who request reduced motion. */
+@keyframes simpati-rise {
+  from { opacity: 0; transform: translate3d(0,14px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes simpati-float {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero-grid > * { animation: simpati-rise .7s var(--ease-out) both; }
+  .home-hero-grid > *:nth-child(2) { animation-delay: .12s; }
+  .sec-head { animation: simpati-rise .55s var(--ease-out) both; }
+  .brand-logo-wrap { animation: simpati-float 6s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo-wrap { animation: none !important; }
+}

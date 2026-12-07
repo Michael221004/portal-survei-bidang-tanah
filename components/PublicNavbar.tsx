@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Home, Info, Landmark, Lightbulb, Search, Phone, FilePenLine, Menu, X } from "lucide-react";
 
 const links = [
-  { href: "/", label: "Beranda" },
-  { href: "/#informasi", label: "Informasi" },
-  { href: "/#tentang", label: "Tentang" },
-  { href: "/#inovasi", label: "Inovasi" },
-  { href: "/pencarian", label: "Pencarian Bidang" },
-  { href: "/#hubungi-kami", label: "Hubungi Kami" },
+  { href: "/", label: "Beranda", Icon: Home },
+  { href: "/#informasi", label: "Informasi", Icon: Info },
+  { href: "/#tentang", label: "Tentang", Icon: Landmark },
+  { href: "/#inovasi", label: "Inovasi", Icon: Lightbulb },
+  { href: "/pencarian", label: "Pencarian Bidang", Icon: Search },
+  { href: "/#hubungi-kami", label: "Hubungi Kami", Icon: Phone },
 ];
 
 /** Menu tambahan yang hanya tampil di panel mobile. */
@@ -69,13 +70,13 @@ export default function PublicNavbar() {
           </Link>
 
           <nav className="desktop-nav" aria-label="Navigasi utama">
-            {links.map((link) => <Link href={link.href} key={link.href} aria-current={current(link.href)}>{link.label}</Link>)}
+            {links.map(({ href, label, Icon }) => <Link href={href} key={href} aria-current={current(href)}><Icon size={16} strokeWidth={1.9} aria-hidden="true" />{label}</Link>)}
           </nav>
 
           <div className="header-actions">
-            <Link className="btn small header-cta" href="/form">Isi Formulir SIMPATI</Link>
+            <Link className="btn small header-cta" href="/form"><FilePenLine size={16} /> Isi Formulir SIMPATI</Link>
             <button ref={toggleRef} type="button" className="mobile-menu-toggle" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((v) => !v)}>
-              {open ? "Tutup" : "Menu"}
+              {open ? <><X size={18} /> Tutup</> : <><Menu size={18} /> Menu</>}
             </button>
           </div>
         </div>
