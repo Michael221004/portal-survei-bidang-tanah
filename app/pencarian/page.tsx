@@ -188,9 +188,8 @@ function SearchContent() {
       const sheet = workbook.addWorksheet("Tabel SIMPATI");
       sheet.columns = [
         { header: "No.", key: "no", width: 7 },
-        { header: "Nomor Surat Ukur", key: "surat", width: 34 },
         { header: "Tahun Pembuatan", key: "year", width: 18 },
-        { header: "Luas (m²)", key: "area", width: 14 },
+        { header: "Luas", key: "area", width: 14 },
         { header: "KW", key: "kw", width: 8 },
         { header: "Pemilik Pertama", key: "first", width: 32 },
         { header: "Pemilik Akhir", key: "last", width: 32 },
@@ -199,7 +198,6 @@ function SearchContent() {
       ];
       all.forEach((r, i) => sheet.addRow({
         no: i + 1,
-        surat: r.surat_ukur ?? "",
         year: r.measurement_year ?? "",
         area: r.land_area == null || r.land_area === "" ? "" : Number(r.land_area),
         kw: r.kw ?? "",
@@ -272,7 +270,7 @@ function SearchContent() {
               <p className="search-place">{r.kelurahan}, Kecamatan {r.kecamatan}</p>
               <dl>
                 <div><dt>Tahun pembuatan</dt><dd>{r.measurement_year ?? "—"}</dd></div>
-                <div><dt>Luas (bukan luas peta)</dt><dd>{formatArea(r.land_area)}</dd></div>
+                <div><dt>Luas</dt><dd>{formatArea(r.land_area)}</dd></div>
                 <div><dt>Pemilik pertama</dt><dd>{r.first_owner || "—"}</dd></div>
                 <div><dt>Pemilik akhir</dt><dd>{r.last_owner || "—"}</dd></div>
               </dl>
