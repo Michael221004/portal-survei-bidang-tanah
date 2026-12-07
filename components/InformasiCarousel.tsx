@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { InformasiItem } from "@/lib/informasi";
 
@@ -16,11 +16,38 @@ export default function InformasiCarousel({ items }: { items: InformasiItem[] })
     track.scrollBy({ left: direction * step, behavior: "smooth" });
   }
 
+  // Gulir otomatis kiri→kanan lalu kanan→kiri. Berhenti sementara saat pengguna menyentuh/menggulir/hover/fokus.
+  const pausedUntil = useRef(0);
+  const direction = useRef<1 | -1>(1);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const pause = () => { pausedUntil.current = Date.now() + 6000; };
+    const events = ["pointerdown", "touchstart", "wheel", "keydown", "focusin", "mouseenter"] as const;
+    events.forEach((e) => track.addEventListener(e, pause, { passive: true }));
+    const timer = window.setInterval(() => {
+      if (document.hidden || Date.now() < pausedUntil.current) return;
+      const max = track.scrollWidth - track.clientWidth;
+      if (max <= 4) return;
+      if (direction.current === 1 && track.scrollLeft >= max - 4) direction.current = -1;
+      else if (direction.current === -1 && track.scrollLeft <= 4) direction.current = 1;
+      const card = track.querySelector<HTMLElement>(".info-card");
+      const step = (card?.offsetWidth ?? 300) + 16;
+      track.scrollBy({ left: direction.current * step, behavior: "smooth" });
+    }, 3500);
+    return () => {
+      window.clearInterval(timer);
+      events.forEach((e) => track.removeEventListener(e, pause));
+    };
+  }, []);
+
   return (
     <div className="info-carousel">
       <div className="info-controls">
-        <button type="button" onClick={() => scrollByCard(-1)} aria-label="Informasi sebelumnya"><ChevronLeft size={20} /></button>
-        <button type="button" onClick={() => scrollByCard(1)} aria-label="Informasi berikutnya"><ChevronRight size={20} /></button>
+        <button type="button" onClick={() => { pausedUntil.current = Date.now() + 6000; scrollByCard(-1); }} aria-label="Informasi sebelumnya"><ChevronLeft size={20} /></button>
+        <button type="button" onClick={() => { pausedUntil.current = Date.now() + 6000; scrollByCard(1); }} aria-label="Informasi berikutnya"><ChevronRight size={20} /></button>
       </div>
       <div className="info-track" ref={trackRef} tabIndex={0} aria-label="Daftar informasi, geser ke samping">
         {items.map((item) => {
