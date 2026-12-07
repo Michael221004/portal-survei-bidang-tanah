@@ -10,6 +10,7 @@ import { wilayahBitung } from "@/lib/kelurahan";
 
 type Parcel = {
   id: string;
+  surat_ukur?: string | null;
   kecamatan: string;
   kelurahan: string;
   land_area: number | string | null;
@@ -19,7 +20,7 @@ type Parcel = {
   last_owner: string | null;
 };
 
-const COLUMNS = "id,kecamatan,kelurahan,land_area,measurement_year,kw,first_owner,last_owner";
+const COLUMNS = "id,surat_ukur,kecamatan,kelurahan,land_area,measurement_year,kw,first_owner,last_owner";
 const PAGE_SIZE = 30;
 const EXPORT_CHUNK = 1000;
 const MIN_CHARS = 2;
@@ -148,7 +149,7 @@ function SearchContent() {
 
   const term = cleanTerm(input);
   // Data baru muncul setelah nama diketik; memilih kelurahan saja tidak menampilkan apa pun.
-  const ready = term.length >= MIN_CHARS;
+  const ready = term.length >= MIN_CHARS || Boolean(kelurahan);
 
   // Pencarian langsung: jalan otomatis setiap kata kunci/filter berubah (dengan jeda singkat).
   useEffect(() => { setLimit(PAGE_SIZE); }, [term, kelurahan]);
@@ -187,6 +188,7 @@ function SearchContent() {
       const sheet = workbook.addWorksheet("Tabel SIMPATI");
       sheet.columns = [
         { header: "No.", key: "no", width: 7 },
+        { header: "Nomor Surat Ukur", key: "surat", width: 34 },
         { header: "Tahun Pembuatan", key: "year", width: 18 },
         { header: "Luas (m²)", key: "area", width: 14 },
         { header: "KW", key: "kw", width: 8 },
@@ -197,6 +199,7 @@ function SearchContent() {
       ];
       all.forEach((r, i) => sheet.addRow({
         no: i + 1,
+        surat: r.surat_ukur ?? "",
         year: r.measurement_year ?? "",
         area: r.land_area == null || r.land_area === "" ? "" : Number(r.land_area),
         kw: r.kw ?? "",
@@ -268,6 +271,7 @@ function SearchContent() {
               <div className="search-result-top"><strong>{r.last_owner || r.first_owner || "Tanpa nama"}</strong><span className="search-kw">{r.kw ? `KW ${r.kw}` : "KW —"}</span></div>
               <p className="search-place">{r.kelurahan}, Kecamatan {r.kecamatan}</p>
               <dl>
+                <div><dt>Nomor surat ukur</dt><dd>{r.surat_ukur || "—"}</dd></div>
                 <div><dt>Tahun pembuatan</dt><dd>{r.measurement_year ?? "—"}</dd></div>
                 <div><dt>Luas (bukan luas peta)</dt><dd>{formatArea(r.land_area)}</dd></div>
                 <div><dt>Pemilik pertama</dt><dd>{r.first_owner || "—"}</dd></div>
@@ -277,7 +281,7 @@ function SearchContent() {
           </ul>}
         {rows.length < total && !loading && <button type="button" className="btn secondary search-more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Tampilkan lebih banyak</button>}
         <p className="unmapped-note">Informasi ditampilkan sesuai data yang dimasukkan dan diverifikasi administrator SIMPATI.</p>
-      </section> : <p className="cari-empty">Ketik minimal {MIN_CHARS} huruf nama pemilik untuk menampilkan informasi.</p>}
+      </section> : <p className="cari-empty">Ketik minimal {MIN_CHARS} huruf nama pemilik atau pilih kelurahan untuk menampilkan data.</p>}
       </> : <KecamatanKWView />}
     </div></main>
   );

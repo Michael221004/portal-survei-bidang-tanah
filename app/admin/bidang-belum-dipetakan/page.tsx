@@ -312,7 +312,7 @@ export default function AdminUnmappedParcelsPage() {
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
       const parsed: Array<{
-        surat_ukur: string; kecamatan: string; kelurahan: string; land_area: number | null;
+        surat_ukur: string | null; kecamatan: string; kelurahan: string; land_area: number | null;
         measurement_year: number | null; kw: number | null; first_owner: string | null;
         last_owner: string | null; owner_name: string | null; is_mapped: boolean;
       }> = [];
@@ -336,7 +336,9 @@ export default function AdminUnmappedParcelsPage() {
               if (names.includes(key)) headers[field] = col;
             }
           });
-          if (!headers.surat || !headers.last) continue;
+          // Header dianggap valid jika setidaknya dua kolom data dikenali.
+          // Surat ukur dan pemilik akhir bukan lagi kolom wajib.
+          if (Object.keys(headers).length < 1) continue;
           foundHeader = true;
           for (let rowNo = headerNo + 1; rowNo <= sheet.rowCount; rowNo++) {
             const row = sheet.getRow(rowNo);
@@ -344,36 +346,42 @@ export default function AdminUnmappedParcelsPage() {
             const surat = String(get("surat") ?? "").trim();
             const last = String(get("last") ?? "").trim();
             const first = String(get("first") ?? "").trim();
-            if (!surat && !last && !first) continue;
-            if (!surat || !last) {
-              issues.push(`${sheet.name} baris ${rowNo}: nomor surat ukur atau pemilik akhir kosong.`);
-              continue;
-            }
-            const key = surat.toLowerCase().replace(/\s+/g, "");
-            if (seen.has(key)) { issues.push(`${sheet.name} baris ${rowNo}: nomor surat ukur duplikat dalam file (${surat}).`); continue; }
-            seen.add(key);
             const area = parseDetailNumber(get("area"));
             const yearValue = parseDetailNumber(get("year"));
-            const yearFromSurat = surat.match(/(?:19|20)\d{2}\s*$/)?.[0];
-            const year = yearValue ?? (yearFromSurat ? Number(yearFromSurat) : null);
             const kwText = String(get("kw") ?? "").toUpperCase().replace(/\s/g, "");
             const kwMatch = kwText.match(/(?:KW)?([456])/);
             const kw = kwMatch ? Number(kwMatch[1]) : null;
-            if (area !== null && area < 0) { issues.push(`${sheet.name} baris ${rowNo}: luas tidak boleh negatif.`); continue; }
-            if (year !== null && (!Number.isInteger(year) || year < 1800 || year > 2100)) { issues.push(`${sheet.name} baris ${rowNo}: tahun tidak valid.`); continue; }
-            parsed.push({ surat_ukur: surat, kecamatan: detailKecamatan, kelurahan: detailKelurahan,
-              land_area: area, measurement_year: year, kw, first_owner: first || null,
+
+            // Lewati hanya baris yang seluruh kolom data sumbernya kosong.
+            // Nilai yang tidak valid tetap membuat baris dipertahankan; kolomnya dikosongkan.
+            const sourceValues = [surat, last, first, get("area"), get("year"), get("kw")];
+            if (sourceValues.every((value) => value === null || value === undefined || String(value).trim() === "")) continue;
+
+            // Hanya nomor surat ukur yang cukup kuat untuk deduplikasi otomatis.
+            // Tanpa nomor surat, jangan menghapus baris karena pemilik/luas bisa sama.
+            const key = surat ? surat.toLowerCase().replace(/\s+/g, "") : "";
+            if (key && seen.has(key)) { issues.push(`${sheet.name} baris ${rowNo}: nomor surat ukur duplikat dalam file (${surat}).`); continue; }
+            if (key) seen.add(key);
+            const yearFromSurat = surat.match(/(?:19|20)\d{2}\s*$/)?.[0];
+            const year = yearValue ?? (yearFromSurat ? Number(yearFromSurat) : null);
+            let safeArea = area;
+            let safeYear = year;
+            if (safeArea !== null && safeArea < 0) { issues.push(`${sheet.name} baris ${rowNo}: luas negatif dikosongkan.`); safeArea = null; }
+            if (safeYear !== null && (!Number.isInteger(safeYear) || safeYear < 1800 || safeYear > 2100)) { issues.push(`${sheet.name} baris ${rowNo}: tahun tidak valid dan dikosongkan.`); safeYear = null; }
+            if (get("kw") && kw === null) issues.push(`${sheet.name} baris ${rowNo}: jenis KW tidak dikenali dan dikosongkan.`);
+            parsed.push({ surat_ukur: surat || null, kecamatan: detailKecamatan, kelurahan: detailKelurahan,
+              land_area: safeArea, measurement_year: safeYear, kw, first_owner: first || null,
               last_owner: last || null, owner_name: last || first || null, is_mapped: false });
           }
           break;
         }
       }
-      if (!foundHeader) throw new Error("Header Excel tidak dikenali. Kolom wajib: Surat_Ukur dan Pemilik_Akhir. Kolom lain yang didukung: Luas, KW, Pemilik_Pertama, Kolom 1.");
+      if (!foundHeader) throw new Error("Header Excel tidak dikenali. Minimal satu kolom data harus dikenali, misalnya Surat_Ukur, Luas, KW, Pemilik_Pertama, Pemilik_Akhir, atau Kolom 1.");
       if (!parsed.length) throw new Error("Tidak ada baris valid untuk diimpor. Periksa isi Excel dan laporan kesalahan.");
 
       // Hindari duplikat pada data yang sudah ada untuk kelurahan terpilih.
       const { data: existing, error: existingError } = await supabase.from("unmapped_land_parcels")
-        .select("id,surat_ukur").eq("kecamatan", detailKecamatan).eq("kelurahan", detailKelurahan);
+        .select("id,surat_ukur,first_owner,last_owner,land_area,measurement_year,kw").eq("kecamatan", detailKecamatan).eq("kelurahan", detailKelurahan);
       if (existingError) throw new Error(`Tidak dapat memeriksa data lama: ${existingError.message}. Pastikan migrasi SQL sudah dijalankan.`);
       const existingByKey = new Map<string, string>();
       (existing ?? []).forEach((r: any) => {
@@ -381,7 +389,8 @@ export default function AdminUnmappedParcelsPage() {
       });
       let inserted = 0, updated = 0, skipped = 0;
       for (const item of parsed) {
-        const existingId = existingByKey.get(item.surat_ukur.toLowerCase().replace(/\s+/g, ""));
+        const importKey = item.surat_ukur ? item.surat_ukur.toLowerCase().replace(/\s+/g, "") : "";
+        const existingId = importKey ? existingByKey.get(importKey) : undefined;
         const result = existingId
           ? await supabase.from("unmapped_land_parcels").update(item).eq("id", existingId)
           : await supabase.from("unmapped_land_parcels").insert(item);
