@@ -234,7 +234,8 @@ export default function AdminUnmappedParcelsPage() {
   async function syncFromGoogleSheets() {
     setSyncReport(""); setSyncError("");
     if (!syncKecamatan || !syncKelurahan) { setSyncError("Pilih kecamatan dan kelurahan tujuan terlebih dahulu."); return; }
-    if (!csvUrl.trim()) { setSyncError("Isi link tab Google Sheets terlebih dahulu."); return; }
+    if (!csvUrl.trim()) { setSyncError("Simpan link Google Sheets utama terlebih dahulu."); return; }
+    if (sheetUrl.trim() !== csvUrl.trim()) { setSyncError("Link berubah. Klik Simpan link spreadsheet terlebih dahulu sebelum memperbarui data."); return; }
     setSyncing(true);
     try {
       const sheetMatch = csvUrl.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
@@ -286,10 +287,11 @@ export default function AdminUnmappedParcelsPage() {
     if (!match) { setSheetStatus("Link tidak valid. Masukkan URL Google Sheets yang lengkap."); return; }
     setSheetSaving(true);
     const { error: saveError } = await supabase.from("google_sheets_config").upsert({
-      id: "main", spreadsheet_url: csvUrl.trim() || sheetUrl.trim(), spreadsheet_id: match[1], kecamatan: syncKecamatan || null, kelurahan: syncKelurahan || null, updated_at: new Date().toISOString(),
+      id: "main", spreadsheet_url: sheetUrl.trim(), spreadsheet_id: match[1], kecamatan: syncKecamatan || null, kelurahan: syncKelurahan || null, updated_at: new Date().toISOString(),
     }, { onConflict: "id" });
     setSheetSaving(false);
-    setSheetStatus(saveError ? `Gagal menyimpan link: ${saveError.message}` : "Link Google Sheets dan lokasi tujuan berhasil disimpan untuk sinkronisasi otomatis.");
+    if (!saveError) setCsvUrl(sheetUrl.trim());
+    setSheetStatus(saveError ? `Gagal menyimpan link: ${saveError.message}` : "Link Google Sheets berhasil disimpan. Sumber data di bagian sinkronisasi telah diperbarui.");
   }
 
   const filteredRows = useMemo(() => {
@@ -713,21 +715,22 @@ export default function AdminUnmappedParcelsPage() {
             </label>
             <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
               <button className="btn" type="submit" disabled={sheetSaving}>{sheetSaving ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />} {sheetSaving ? "Menyimpan…" : "Simpan link spreadsheet"}</button>
-              {sheetUrl && <a className="btn secondary" href={sheetUrl} target="_blank" rel="noreferrer">Buka Google Sheets</a>}
+              <button className="btn secondary" type="button" onClick={syncFromGoogleSheets} disabled={syncing || !csvUrl.trim() || sheetUrl.trim() !== csvUrl.trim()}>{syncing ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {syncing ? "Memperbarui…" : "Perbarui data"}</button>
+              {sheetUrl && <a className="btn secondary" href={sheetUrl} target="_blank" rel="noreferrer noopener">Buka Google Sheets</a>}
             </div>
           </form>
-          <p className="parcel-admin-help">Bagian ini menyimpan alamat spreadsheet utama. Untuk menguji pembacaan data, publikasikan tab kelurahan sebagai CSV lalu tempel URL CSV pada pengujian di bawah.</p>
+          <p className="parcel-admin-help">Link utama disimpan di Supabase. Bagian sinkronisasi di bawah menggunakan link tersimpan ini sebagai sumber data; pilih kecamatan dan kelurahan tujuan sebelum memperbarui data.</p>
           {sheetStatus && <div className="parcel-admin-alert">{sheetStatus}</div>}
-          <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Uji koneksi &amp; sinkronkan per kelurahan</h2><p>Tempel link tab kelurahan (link biasa dari browser sudah cukup, tidak perlu Publish to web). Spreadsheet harus dibagikan ke &quot;Siapa saja yang memiliki link&quot; dan berformat Google Sheets.</p></div></div>
+          <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Uji koneksi &amp; sinkronkan per kelurahan</h2><p>Sumber link di bagian ini otomatis mengikuti link utama yang disimpan di atas. Pilih kecamatan dan kelurahan tujuan, lalu uji atau perbarui data dari spreadsheet tersebut.</p></div></div>
           <form className="parcel-admin-form" onSubmit={testCsvConnection}>
             <label style={{ gridColumn: "1 / -1" }}>Link tab Google Sheets
-              <input type="url" required value={csvUrl} onChange={(e) => setCsvUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." />
+              <input type="url" value={csvUrl} readOnly placeholder="Link sumber akan diambil dari konfigurasi yang disimpan di atas" />
             </label>
             <label>Kecamatan tujuan<select value={syncKecamatan} onChange={(e) => { setSyncKecamatan(e.target.value); setSyncKelurahan(""); }}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
             <label>Kelurahan tujuan<select value={syncKelurahan} disabled={!syncKecamatan} onChange={(e) => setSyncKelurahan(e.target.value)}><option value="">Pilih kelurahan</option>{syncKelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
             <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
               <button className="btn secondary" type="submit" disabled={csvTesting || !csvUrl.trim()}>{csvTesting ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {csvTesting ? "Menguji koneksi…" : "Uji koneksi"}</button>
-              <button className="btn" type="button" onClick={syncFromGoogleSheets} disabled={syncing || !csvUrl.trim()}>{syncing ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />} {syncing ? "Menyinkronkan…" : "Sinkronkan ke pencarian publik"}</button>
+              <button className="btn" type="button" onClick={syncFromGoogleSheets} disabled={syncing || !csvUrl.trim()}>{syncing ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />} {syncing ? "Menyinkronkan…" : "Perbarui data dari spreadsheet"}</button>
             </div>
           </form>
           {csvResult?.error && <div className="parcel-admin-alert">Koneksi gagal: {csvResult.error}</div>}
