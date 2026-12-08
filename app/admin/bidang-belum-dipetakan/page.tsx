@@ -208,10 +208,10 @@ export default function AdminUnmappedParcelsPage() {
   useEffect(() => {
     if (!authorized) return;
     loadRows();
-    supabase.from("google_sheets_config").select("spreadsheet_url").eq("id", "main").maybeSingle()
+    supabase.from("google_sheets_config").select("spreadsheet_url,kecamatan,kelurahan").eq("id", "main").maybeSingle()
       .then(({ data, error: configError }) => {
         if (configError) setSheetStatus("Tabel konfigurasi belum tersedia. Jalankan SQL setup yang disertakan dalam paket proyek.");
-        else if (data?.spreadsheet_url) { setSheetUrl(data.spreadsheet_url); setCsvUrl((prev) => prev || data.spreadsheet_url); }
+        else if (data?.spreadsheet_url) { setSheetUrl(data.spreadsheet_url); setCsvUrl((prev) => prev || data.spreadsheet_url); if (data.kecamatan) setSyncKecamatan(data.kecamatan); if (data.kelurahan) setSyncKelurahan(data.kelurahan); }
       });
   }, [authorized, loadRows]);
 
@@ -237,6 +237,13 @@ export default function AdminUnmappedParcelsPage() {
     if (!csvUrl.trim()) { setSyncError("Isi link tab Google Sheets terlebih dahulu."); return; }
     setSyncing(true);
     try {
+      const sheetMatch = csvUrl.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+      if (!sheetMatch) throw new Error("Link harus berupa URL Google Sheets yang valid.");
+      const { error: configError } = await supabase.from("google_sheets_config").upsert({
+        id: "main", spreadsheet_url: csvUrl.trim(), spreadsheet_id: sheetMatch[1],
+        kecamatan: syncKecamatan, kelurahan: syncKelurahan, updated_at: new Date().toISOString(),
+      }, { onConflict: "id" });
+      if (configError) throw new Error(`Gagal menyimpan konfigurasi otomatis: ${configError.message}`);
       const response = await fetch("/api/google-sheets/rows", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: csvUrl.trim() }),
@@ -279,10 +286,10 @@ export default function AdminUnmappedParcelsPage() {
     if (!match) { setSheetStatus("Link tidak valid. Masukkan URL Google Sheets yang lengkap."); return; }
     setSheetSaving(true);
     const { error: saveError } = await supabase.from("google_sheets_config").upsert({
-      id: "main", spreadsheet_url: sheetUrl.trim(), spreadsheet_id: match[1], updated_at: new Date().toISOString(),
+      id: "main", spreadsheet_url: csvUrl.trim() || sheetUrl.trim(), spreadsheet_id: match[1], kecamatan: syncKecamatan || null, kelurahan: syncKelurahan || null, updated_at: new Date().toISOString(),
     }, { onConflict: "id" });
     setSheetSaving(false);
-    setSheetStatus(saveError ? `Gagal menyimpan link: ${saveError.message}` : "Link Google Sheets berhasil disimpan. Tahap berikutnya adalah mengaktifkan pembacaan dan sinkronisasi data.");
+    setSheetStatus(saveError ? `Gagal menyimpan link: ${saveError.message}` : "Link Google Sheets dan lokasi tujuan berhasil disimpan untuk sinkronisasi otomatis.");
   }
 
   const filteredRows = useMemo(() => {
