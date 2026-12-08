@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 async function getStats() {
   if (!isConfigured) {
-    return { visitors: 0, submissions: 0, kw456: 0, totalParcels: 0, activeSheets: 0 };
+    return { visitors: 0, submissions: 0, kw456: 0, totalParcels: 0, totalDistricts: 0 };
   }
 
   const [survey, stats] = await Promise.all([
@@ -26,7 +26,7 @@ async function getStats() {
     submissions: Number(survey.data?.[0]?.submission_count || 0),
     totalParcels: stats.error ? 0 : Number(totals?.total_parcels || 0),
     kw456: stats.error ? 0 : Number(totals?.kw456 || 0),
-    activeSheets: stats.error ? 0 : Number(totals?.active_sheets || 0),
+    totalDistricts: stats.error ? 0 : Number(totals?.total_districts || 0),
   };
 }
 
@@ -81,12 +81,12 @@ const tools = [
 ] as const;
 
 const milestones = [
-  ["01", "Persiapan dan klasterisasi data", "Minggu 1–2", "Koordinasi dengan mentor (Kepala Kantor), pembentukan Tim Efektif (SK Kepala Kantor), serta ekstraksi dan klasterisasi basis data KW 456 dari KKP per kelurahan."],
-  ["02", "Pembangunan platform digital", "Minggu 3–4", "Perancangan E-Form, Barcode/QR, Google Spreadsheets, dan WhatsApp, serta uji coba alur berbagi data dan notifikasi."],
-  ["03", "Pelatihan internal dan sosialisasi", "Minggu 5", "Pelatihan internal pegawai dan sosialisasi ke kelurahan, perangkat lingkungan, tokoh, serta masyarakat."],
-  ["04", "Pemetaan partisipatif dan optimalisasi data", "Minggu 6–7", "Pengumpulan data lapangan via E-Form/QR, optimalisasi data tekstual dan spasial dengan pendampingan masyarakat/kelurahan, serta validasi dan integrasi ke basis data."],
-  ["05", "Tindak lanjut Daftar K4.2", "Minggu 8", "Identifikasi data belum valid, pembahasan dan kesepakatan dengan pemerintah setempat, serta penonaktifan sementara pada KKP sesuai ketentuan."],
-  ["06", "Monitoring, evaluasi, dan pelaporan", "Pasca-implementasi", "Monitoring capaian melalui dashboard, evaluasi dan survei kepuasan, serta penyusunan laporan."],
+  ["01", "Persiapan dan klasterisasi data", "Koordinasi internal, pembentukan Tim Efektif (SK Kepala Kantor), serta ekstraksi dan klasterisasi basis data KW 456 dari KKP per kelurahan."],
+  ["02", "Pembangunan platform digital", "Perancangan E-Form, Barcode/QR, Google Spreadsheets, dan WhatsApp, serta uji coba alur berbagi data dan notifikasi."],
+  ["03", "Pelatihan internal dan sosialisasi", "Pelatihan internal pegawai dan sosialisasi ke kelurahan, perangkat lingkungan, tokoh, serta masyarakat."],
+  ["04", "Pemetaan partisipatif dan optimalisasi data", "Pengumpulan data lapangan via E-Form/QR, optimalisasi data tekstual dan spasial dengan pendampingan masyarakat/kelurahan, serta validasi dan integrasi ke basis data."],
+  ["05", "Tindak lanjut Daftar K4.2", "Identifikasi data belum valid, pembahasan dan kesepakatan dengan pemerintah setempat, serta penonaktifan sementara pada KKP sesuai ketentuan."],
+  ["06", "Monitoring, evaluasi, dan pelaporan", "Monitoring capaian melalui dashboard, evaluasi dan survei kepuasan, serta penyusunan laporan."],
 ] as const;
 
 const targets = [
@@ -98,7 +98,6 @@ const targets = [
 const stakeholders = [
   ["Masyarakat (pemegang hak)", "Menunjukkan letak dan batas bidang tanah serta mengisi data melalui E-Form/QR."],
   ["Pemerintah kelurahan/kecamatan", "Menjadi saksi atau validator data dan fasilitator pemetaan partisipatif."],
-  ["Pemerintah Kota Bitung/Diskominfo", "Memberikan dukungan kebijakan dan teknologi."],
   ["Tim Kantor Pertanahan", "Koordinator Survei dan Pemetaan (plotting dan validasi data spasial), Koordinator Penetapan Hak dan Pendaftaran (data yuridis dan Daftar K4.2), Tim IT/Admin (platform digital dan integrasi KKP), serta Layanan Pengaduan/CS (tindak lanjut masukan masyarakat)."],
 ] as const;
 
@@ -112,7 +111,7 @@ function makeKwFacts(stats: Awaited<ReturnType<typeof getStats>>) {
   return [
     [stats.kw456.toLocaleString("id-ID"), "Bidang berkategori KW 4, 5, dan 6", "Berdasarkan data yang tersimpan saat ini"],
     [stats.totalParcels.toLocaleString("id-ID"), "Total bidang dalam data SIMPATI", "Mengikuti data yang masuk dari spreadsheet dan pengelolaan admin"],
-    [stats.activeSheets.toLocaleString("id-ID"), "Sumber Google Sheets terdaftar", "Spreadsheet yang terhubung dengan SIMPATI"],
+    [stats.totalDistricts.toLocaleString("id-ID"), "Total kecamatan terdata", "Kecamatan yang sudah memiliki data bidang tanah di SIMPATI"],
   ] as const;
 }
 
@@ -213,7 +212,7 @@ export default async function Home() {
                 Kegiatan ini berkaitan dengan tugas dan fungsi Kantor Pertanahan dalam Pasal 21 Peraturan Menteri ATR/Kepala BPN Nomor 17 Tahun 2020, khususnya survei dan pemetaan serta modernisasi pelayanan pertanahan berbasis elektronik, dan berada dalam lingkup tugas Seksi Survei dan Pemetaan.
               </p>
               <p>
-                SIMPATI BITUNG merupakan adopsi dan adaptasi praktik baik dari studi lapangan di Kantor Pertanahan Kabupaten Jember, yang menunjukkan bahwa peningkatan kualitas data ditentukan juga oleh keterlibatan pemerintah kelurahan, masyarakat, dan pemangku kepentingan lainnya.
+                SIMPATI BITUNG diharapkan dapat menjadi inovasi untuk meningkatkan kualitas data pertanahan. Keberhasilan program ini juga ditentukan oleh keterlibatan aktif pemerintah kelurahan, masyarakat, serta pemangku kepentingan lainnya.
               </p>
             </div>
           </div>
@@ -293,10 +292,10 @@ export default async function Home() {
             </div>
             <div className="split-body">
               <ol className="milestone-list">
-                {milestones.map(([number, title, time, description]) => (
+                {milestones.map(([number, title, description]) => (
                   <li className="milestone-row" key={number}>
                     <span className="milestone-number" aria-hidden="true">{number}</span>
-                    <div className="milestone-title"><h3>{title}</h3><span>{time}</span></div>
+                    <div className="milestone-title"><h3>{title}</h3></div>
                     <p>{description}</p>
                   </li>
                 ))}
