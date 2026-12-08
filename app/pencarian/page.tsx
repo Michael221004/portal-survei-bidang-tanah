@@ -30,7 +30,7 @@ const DEBOUNCE_MS = 200;
 /** Buang karakter yang punya arti khusus di filter PostgREST (.or) dan wildcard ilike. */
 const cleanTerm = (value: string) => value.replace(/[,()%*_\\]/g, " ").replace(/\s+/g, " ").trim();
 
-function fetchRange(term: string, kelurahan: string, from: number, to: number, withCount: boolean) {
+function fetchRange(term: string, kelurahan: string, from: number, to: number, withCount: boolean, publicSearch = false) {
   let query = supabase
     .from("unmapped_land_parcels")
     .select(COLUMNS, withCount ? { count: "exact" } : undefined)
@@ -40,13 +40,13 @@ function fetchRange(term: string, kelurahan: string, from: number, to: number, w
   // Ubah ke false untuk menampilkan semua data lagi.
   if (ONLY_GOOGLE_SHEETS_DATA) query = query.not("nomor_hak", "is", null);
   if (kelurahan) query = query.eq("kelurahan", kelurahan);
+  // Pencarian publik hanya menampilkan KW 4, 5, dan 6.
+  // Ekspor per kelurahan tetap memuat seluruh KW sesuai fungsi unduh yang sudah ada.
+  if (publicSearch) query = query.in("kw", [4, 5, 6]);
   if (term) {
-    if (/^\d{4}$/.test(term)) query = query.eq("measurement_year", Number(term));
-    else {
-      // Setiap kata harus cocok di pemilik pertama atau pemilik akhir (tanpa memedulikan urutan kata).
-      for (const word of term.split(" ")) {
-        query = query.or(`first_owner.ilike.*${word}*,last_owner.ilike.*${word}*,owner_name.ilike.*${word}*`);
-      }
+    // Setiap kata harus cocok di nama pemilik pertama atau terakhir.
+    for (const word of term.split(" ")) {
+      query = query.or(`first_owner.ilike.*${word}*,last_owner.ilike.*${word}*,owner_name.ilike.*${word}*`);
     }
   }
   return query.order("kelurahan").order("first_owner", { nullsFirst: false }).order("id").range(from, to);
@@ -159,8 +159,8 @@ function SearchContent() {
   const requestId = useRef(0);
 
   const term = cleanTerm(input);
-  // Data baru muncul setelah nama diketik; memilih kelurahan saja tidak menampilkan apa pun.
-  const ready = term.length >= MIN_CHARS || Boolean(kelurahan);
+  // Data hanya muncul setelah pengunjung mengetik nama pemilik. Memilih kelurahan saja tidak membuka daftar data.
+  const ready = term.length >= MIN_CHARS;
 
   // Pencarian langsung: jalan otomatis setiap kata kunci/filter berubah (dengan jeda singkat).
   useEffect(() => { setLimit(PAGE_SIZE); }, [term, kelurahan]);
@@ -171,7 +171,7 @@ function SearchContent() {
     const id = ++requestId.current;
     setLoading(true);
     const timer = setTimeout(async () => {
-      const { data, count, error: queryError } = await fetchRange(term, kelurahan, 0, limit - 1, true);
+      const { data, count, error: queryError } = await fetchRange(term, kelurahan, 0, limit - 1, true, true);
       if (id !== requestId.current) return; // abaikan respons usang
       if (queryError) { setError("Data belum dapat dimuat. Periksa tabel dan kebijakan akses database."); setRows([]); setTotal(0); }
       else { setError(""); setRows((data ?? []) as unknown as Parcel[]); setTotal(count ?? 0); }
@@ -289,7 +289,7 @@ function SearchContent() {
           </ul>}
         {rows.length < total && !loading && <button type="button" className="btn secondary search-more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Tampilkan lebih banyak</button>}
         <p className="unmapped-note">Informasi ditampilkan sesuai data yang dimasukkan dan diverifikasi administrator SIMPATI.</p>
-      </section> : <p className="cari-empty">Ketik nama pemilik, pilih kelurahan, atau masukkan tahun 4 digit untuk menampilkan data.</p>}
+      </section> : <p className="cari-empty">Ketik minimal 2 karakter nama pemilik untuk menampilkan hasil. Pilih kelurahan untuk mempersempit pencarian atau mengunduh tabelnya.</p>}
       </> : <KecamatanKWView />}
     </div></main>
   );
