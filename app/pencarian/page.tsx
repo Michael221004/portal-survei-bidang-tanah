@@ -16,9 +16,11 @@ type Parcel = {
   land_area: number | string | null;
   measurement_year: number | null;
   kw: number | null;
+  first_owner?: string | null;
+  last_owner?: string | null;
 };
 
-const COLUMNS = "id,kecamatan,kelurahan,land_area,measurement_year,kw";
+const COLUMNS = "id,kecamatan,kelurahan,land_area,measurement_year,kw,first_owner,last_owner";
 const PAGE_SIZE = 30;
 const EXPORT_CHUNK = 1000;
 const MIN_CHARS = 2;
@@ -35,9 +37,14 @@ function fetchRange(term: string, kelurahan: string, from: number, to: number, w
   if (kelurahan) query = query.eq("kelurahan", kelurahan);
   if (term) {
     if (/^\d{4}$/.test(term)) query = query.eq("measurement_year", Number(term));
-    else query = query.ilike("kelurahan", `%${term}%`);
+    else {
+      // Setiap kata harus cocok di pemilik pertama atau pemilik akhir (tanpa memedulikan urutan kata).
+      for (const word of term.split(" ")) {
+        query = query.or(`first_owner.ilike.*${word}*,last_owner.ilike.*${word}*,owner_name.ilike.*${word}*`);
+      }
+    }
   }
-  return query.order("kelurahan").range(from, to);
+  return query.order("kelurahan").order("first_owner", { nullsFirst: false }).order("id").range(from, to);
 }
 
 const formatArea = (v: Parcel["land_area"]) => (v == null || v === "" ? "—" : `${Number(v).toLocaleString("id-ID")} m²`);
@@ -187,6 +194,8 @@ function SearchContent() {
       const sheet = workbook.addWorksheet("Tabel SIMPATI");
       sheet.columns = [
         { header: "No.", key: "no", width: 7 },
+        { header: "Pemilik Pertama", key: "first", width: 32 },
+        { header: "Pemilik Akhir", key: "last", width: 32 },
         { header: "Tahun Pembuatan", key: "year", width: 18 },
         { header: "Luas", key: "area", width: 14 },
         { header: "KW", key: "kw", width: 8 },
@@ -195,6 +204,8 @@ function SearchContent() {
       ];
       all.forEach((r, i) => sheet.addRow({
         no: i + 1,
+        first: r.first_owner ?? "",
+        last: r.last_owner ?? "",
         year: r.measurement_year ?? "",
         area: r.land_area == null || r.land_area === "" ? "" : Number(r.land_area),
         kw: r.kw ?? "",
@@ -264,6 +275,8 @@ function SearchContent() {
               <div className="search-result-top"><strong>Data bidang tanah</strong><span className="search-kw">{r.kw ? `KW ${r.kw}` : "KW belum tercatat"}</span></div>
               <p className="search-place">{r.kelurahan}, Kecamatan {r.kecamatan}</p>
               <dl>
+                <div><dt>Pemilik pertama</dt><dd>{r.first_owner || "—"}</dd></div>
+                <div><dt>Pemilik akhir</dt><dd>{r.last_owner || "—"}</dd></div>
                 <div><dt>Tahun pembuatan</dt><dd>{r.measurement_year ?? "—"}</dd></div>
                 <div><dt>Luas</dt><dd>{formatArea(r.land_area)}</dd></div>
               </dl>
@@ -271,7 +284,7 @@ function SearchContent() {
           </ul>}
         {rows.length < total && !loading && <button type="button" className="btn secondary search-more" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Tampilkan lebih banyak</button>}
         <p className="unmapped-note">Informasi ditampilkan sesuai data yang dimasukkan dan diverifikasi administrator SIMPATI.</p>
-      </section> : <p className="cari-empty">Pilih kelurahan atau masukkan tahun 4 digit untuk menampilkan data.</p>}
+      </section> : <p className="cari-empty">Ketik nama pemilik, pilih kelurahan, atau masukkan tahun 4 digit untuk menampilkan data.</p>}
       </> : <KecamatanKWView />}
     </div></main>
   );

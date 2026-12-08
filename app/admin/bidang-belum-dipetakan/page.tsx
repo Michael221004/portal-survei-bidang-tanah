@@ -151,6 +151,12 @@ export default function AdminUnmappedParcelsPage() {
   const [csvUrl, setCsvUrl] = useState("");
   const [csvTesting, setCsvTesting] = useState(false);
   const [csvResult, setCsvResult] = useState<any>(null);
+  const [syncKecamatan, setSyncKecamatan] = useState("");
+  const [syncKelurahan, setSyncKelurahan] = useState("");
+  const [syncing, setSyncing] = useState(false);
+  const [syncReport, setSyncReport] = useState("");
+  const [syncError, setSyncError] = useState("");
+  const syncKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === syncKecamatan)?.kelurahan ?? [], [syncKecamatan]);
   const detailKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === detailKecamatan)?.kelurahan ?? [], [detailKecamatan]);
 
   const kelurahanOptions = useMemo(
@@ -205,7 +211,7 @@ export default function AdminUnmappedParcelsPage() {
     supabase.from("google_sheets_config").select("spreadsheet_url").eq("id", "main").maybeSingle()
       .then(({ data, error: configError }) => {
         if (configError) setSheetStatus("Tabel konfigurasi belum tersedia. Jalankan SQL setup yang disertakan dalam paket proyek.");
-        else if (data?.spreadsheet_url) setSheetUrl(data.spreadsheet_url);
+        else if (data?.spreadsheet_url) { setSheetUrl(data.spreadsheet_url); setCsvUrl((prev) => prev || data.spreadsheet_url); }
       });
   }, [authorized, loadRows]);
 
@@ -223,6 +229,47 @@ export default function AdminUnmappedParcelsPage() {
     } catch (e) {
       setCsvResult({ error: e instanceof Error ? e.message : "Uji koneksi gagal." });
     } finally { setCsvTesting(false); }
+  }
+
+  async function syncFromGoogleSheets() {
+    setSyncReport(""); setSyncError("");
+    if (!syncKecamatan || !syncKelurahan) { setSyncError("Pilih kecamatan dan kelurahan tujuan terlebih dahulu."); return; }
+    if (!csvUrl.trim()) { setSyncError("Isi link tab Google Sheets terlebih dahulu."); return; }
+    setSyncing(true);
+    try {
+      const response = await fetch("/api/google-sheets/rows", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: csvUrl.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Sinkronisasi gagal.");
+      const items = result.items as Array<{
+        nomor_hak: string; surat_ukur: string | null; land_area: number | null;
+        measurement_year: number | null; kw: number | null; first_owner: string | null; last_owner: string | null;
+      }>;
+      if (!items.length) throw new Error("Tidak ada baris data yang terbaca dari sheet.");
+      // is_mapped sengaja tidak dikirim: data baru otomatis "belum dipetakan",
+      // dan status yang sudah diubah admin pada data lama tidak tertimpa.
+      const payload = items.map((item) => ({
+        ...item, kecamatan: syncKecamatan, kelurahan: syncKelurahan,
+        owner_name: item.last_owner || item.first_owner,
+      }));
+      let done = 0;
+      for (let i = 0; i < payload.length; i += 500) {
+        const { error: upsertError } = await supabase.from("unmapped_land_parcels")
+          .upsert(payload.slice(i, i + 500), { onConflict: "kecamatan,kelurahan,nomor_hak" });
+        if (upsertError) {
+          const hint = /no unique|on conflict|nomor_hak/i.test(upsertError.message)
+            ? " Jalankan dulu supabase/google_sheets_sync.sql di Supabase SQL Editor." : "";
+          throw new Error(`${upsertError.message}.${hint} (${done} baris sempat tersimpan)`);
+        }
+        done += Math.min(500, payload.length - i);
+      }
+      await loadRows();
+      setSyncReport(`Sinkronisasi ${syncKelurahan}, Kecamatan ${syncKecamatan} selesai: ${done.toLocaleString("id-ID")} baris diproses. ${result.issues?.length ? `Catatan: ${result.issues.slice(0, 5).join(" | ")}` : ""}`);
+    } catch (e) {
+      setSyncError(e instanceof Error ? e.message : "Sinkronisasi gagal.");
+    } finally { setSyncing(false); }
   }
 
   async function saveSpreadsheetLink(event: FormEvent<HTMLFormElement>) {
@@ -664,23 +711,29 @@ export default function AdminUnmappedParcelsPage() {
           </form>
           <p className="parcel-admin-help">Bagian ini menyimpan alamat spreadsheet utama. Untuk menguji pembacaan data, publikasikan tab kelurahan sebagai CSV lalu tempel URL CSV pada pengujian di bawah.</p>
           {sheetStatus && <div className="parcel-admin-alert">{sheetStatus}</div>}
-          <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Uji koneksi CSV per kelurahan</h2><p>Uji satu tab terlebih dahulu. Setiap kelurahan tetap menggunakan tab dan URL CSV masing-masing.</p></div></div>
+          <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Uji koneksi &amp; sinkronkan per kelurahan</h2><p>Tempel link tab kelurahan (link biasa dari browser sudah cukup, tidak perlu Publish to web). Spreadsheet harus dibagikan ke &quot;Siapa saja yang memiliki link&quot; dan berformat Google Sheets.</p></div></div>
           <form className="parcel-admin-form" onSubmit={testCsvConnection}>
-            <label style={{ gridColumn: "1 / -1" }}>URL CSV hasil Publish to web
-              <input type="url" required value={csvUrl} onChange={(e) => setCsvUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
+            <label style={{ gridColumn: "1 / -1" }}>Link tab Google Sheets
+              <input type="url" required value={csvUrl} onChange={(e) => setCsvUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." />
             </label>
+            <label>Kecamatan tujuan<select value={syncKecamatan} onChange={(e) => { setSyncKecamatan(e.target.value); setSyncKelurahan(""); }}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
+            <label>Kelurahan tujuan<select value={syncKelurahan} disabled={!syncKecamatan} onChange={(e) => setSyncKelurahan(e.target.value)}><option value="">Pilih kelurahan</option>{syncKelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
             <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
-              <button className="btn" type="submit" disabled={csvTesting || !csvUrl.trim()}>{csvTesting ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {csvTesting ? "Menguji koneksi…" : "Uji koneksi CSV"}</button>
+              <button className="btn secondary" type="submit" disabled={csvTesting || !csvUrl.trim()}>{csvTesting ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {csvTesting ? "Menguji koneksi…" : "Uji koneksi"}</button>
+              <button className="btn" type="button" onClick={syncFromGoogleSheets} disabled={syncing || !csvUrl.trim()}>{syncing ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />} {syncing ? "Menyinkronkan…" : "Sinkronkan ke pencarian publik"}</button>
             </div>
           </form>
           {csvResult?.error && <div className="parcel-admin-alert">Koneksi gagal: {csvResult.error}</div>}
           {csvResult?.success && <div className="parcel-admin-alert" style={{ borderColor: "#65a30d" }}>
-            <b>{csvResult.message}</b><p>Baris data terbaca: {Number(csvResult.rowCountPreview).toLocaleString("id-ID")}</p>
-            <p>Header ditemukan: {csvResult.headers.join(", ") || "—"}</p>
-            <p>Kolom yang dikenali: {csvResult.recognizedColumns.join(", ") || "Belum ada kolom standar yang dikenali"}</p>
-            <p><b>Contoh isi baris pertama:</b> {csvResult.preview?.[0]?.join(" | ") || "Tidak ada baris contoh"}</p>
-            <small>Ini baru membuktikan SIMPATI dapat membaca CSV. Data belum diimpor atau disinkronkan ke Supabase.</small>
+            <b>{csvResult.message}</b><p>Baris data terbaca: {Number(csvResult.totalRows).toLocaleString("id-ID")} (dengan tahun dari surat ukur: {Number(csvResult.withYear).toLocaleString("id-ID")})</p>
+            <p>Jumlah per KW: {Object.entries(csvResult.kwCounts ?? {}).map(([k, v]) => `${k}: ${v}`).join(", ") || "—"}</p>
+            {csvResult.missingColumns?.length > 0 && <p>Kolom tidak ditemukan (akan kosong): {csvResult.missingColumns.join(", ")}</p>}
+            <p><b>Contoh hasil baca:</b> {(csvResult.sample ?? []).map((r: any) => `${r.first_owner ?? "—"} / ${r.last_owner ?? "—"} / ${r.land_area ?? "—"} m² / KW ${r.kw ?? "—"} / ${r.measurement_year ?? "—"}`).join("  •  ") || "Tidak ada baris contoh"}</p>
+            <small>Pilih kecamatan dan kelurahan, lalu klik &quot;Sinkronkan&quot; agar data tampil di halaman pencarian publik.</small>
           </div>}
+          {syncError && <div className="parcel-admin-alert">{syncError}</div>}
+          {syncReport && <div className="parcel-admin-alert success">{syncReport}</div>}
+          <p className="parcel-admin-help">Halaman publik hanya menampilkan pemilik pertama, pemilik akhir, luas, KW, dan tahun (diambil dari akhir Surat_Ukur, mis. GS.02062/1981 → 1981). Kolom lain pada sheet tidak disimpan. Sinkronisasi ulang memperbarui baris dengan Nomor_Hak yang sama dan tidak menghapus data.</p>
         </section>
 
         <section className="parcel-admin-card">
