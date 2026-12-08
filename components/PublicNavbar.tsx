@@ -12,6 +12,8 @@ import {
   Lightbulb,
   Search,
   Phone,
+  FileText,
+  Map,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -119,6 +121,24 @@ export default function PublicNavbar() {
           </button>
         </div>
       </div>
+
+      <nav className="mobile-tab-bar" aria-label="Navigasi bawah">
+        <Link href="/" className="mobile-tab-link" onClick={closeMobile}>
+          <Home size={19} strokeWidth={1.9} /><span>Beranda</span>
+        </Link>
+        <Link href="/#informasi" className="mobile-tab-link" onClick={closeMobile}>
+          <Info size={19} strokeWidth={1.9} /><span>Informasi</span>
+        </Link>
+        <Link href="/pencarian" className="mobile-tab-link" onClick={closeMobile}>
+          <Search size={19} strokeWidth={1.9} /><span>Cari Bidang</span>
+        </Link>
+        <Link href="/rekap-kw" className="mobile-tab-link" onClick={closeMobile}>
+          <Map size={19} strokeWidth={1.9} /><span>Rekap KW</span>
+        </Link>
+        <Link href="/form" className="mobile-tab-link mobile-tab-primary" onClick={closeMobile}>
+          <FileText size={19} strokeWidth={1.9} /><span>Formulir</span>
+        </Link>
+      </nav>
 
       {open && (
         <div className="mobile-nav-panel" id="mobile-nav">
