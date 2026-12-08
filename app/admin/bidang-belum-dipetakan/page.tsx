@@ -706,6 +706,45 @@ export default function AdminUnmappedParcelsPage() {
         </section>
 
         <section className="parcel-admin-card">
+          <div className="parcel-admin-card-title"><div><h2>Hubungkan Google Sheets bidang tanah</h2><p>Masukkan link spreadsheet utama. Data pada sheet ini nantinya menjadi sumber daftar bidang tanah yang belum dipetakan.</p></div></div>
+          <form className="parcel-admin-form" onSubmit={saveSpreadsheetLink}>
+            <label style={{ gridColumn: "1 / -1" }}>Link Google Sheets
+              <input type="url" required value={sheetUrl} onChange={(e) => setSheetUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." />
+            </label>
+            <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
+              <button className="btn" type="submit" disabled={sheetSaving}>{sheetSaving ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />} {sheetSaving ? "Menyimpan…" : "Simpan link spreadsheet"}</button>
+              {sheetUrl && <a className="btn secondary" href={sheetUrl} target="_blank" rel="noreferrer">Buka Google Sheets</a>}
+            </div>
+          </form>
+          <p className="parcel-admin-help">Bagian ini menyimpan alamat spreadsheet utama. Untuk menguji pembacaan data, publikasikan tab kelurahan sebagai CSV lalu tempel URL CSV pada pengujian di bawah.</p>
+          {sheetStatus && <div className="parcel-admin-alert">{sheetStatus}</div>}
+          <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Uji koneksi &amp; sinkronkan per kelurahan</h2><p>Tempel link tab kelurahan (link biasa dari browser sudah cukup, tidak perlu Publish to web). Spreadsheet harus dibagikan ke &quot;Siapa saja yang memiliki link&quot; dan berformat Google Sheets.</p></div></div>
+          <form className="parcel-admin-form" onSubmit={testCsvConnection}>
+            <label style={{ gridColumn: "1 / -1" }}>Link tab Google Sheets
+              <input type="url" required value={csvUrl} onChange={(e) => setCsvUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." />
+            </label>
+            <label>Kecamatan tujuan<select value={syncKecamatan} onChange={(e) => { setSyncKecamatan(e.target.value); setSyncKelurahan(""); }}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
+            <label>Kelurahan tujuan<select value={syncKelurahan} disabled={!syncKecamatan} onChange={(e) => setSyncKelurahan(e.target.value)}><option value="">Pilih kelurahan</option>{syncKelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
+            <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
+              <button className="btn secondary" type="submit" disabled={csvTesting || !csvUrl.trim()}>{csvTesting ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {csvTesting ? "Menguji koneksi…" : "Uji koneksi"}</button>
+              <button className="btn" type="button" onClick={syncFromGoogleSheets} disabled={syncing || !csvUrl.trim()}>{syncing ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />} {syncing ? "Menyinkronkan…" : "Sinkronkan ke pencarian publik"}</button>
+            </div>
+          </form>
+          {csvResult?.error && <div className="parcel-admin-alert">Koneksi gagal: {csvResult.error}</div>}
+          {csvResult?.success && <div className="parcel-admin-alert" style={{ borderColor: "#65a30d" }}>
+            <b>{csvResult.message}</b><p>Baris data terbaca: {Number(csvResult.totalRows).toLocaleString("id-ID")} (dengan tahun dari surat ukur: {Number(csvResult.withYear).toLocaleString("id-ID")})</p>
+            <p>Jumlah per KW: {Object.entries(csvResult.kwCounts ?? {}).map(([k, v]) => `${k}: ${v}`).join(", ") || "—"}</p>
+            {csvResult.missingColumns?.length > 0 && <p>Kolom tidak ditemukan (akan kosong): {csvResult.missingColumns.join(", ")}</p>}
+            <p><b>Contoh hasil baca:</b> {(csvResult.sample ?? []).map((r: any) => `${r.first_owner ?? "—"} / ${r.last_owner ?? "—"} / ${r.land_area ?? "—"} m² / KW ${r.kw ?? "—"} / ${r.measurement_year ?? "—"}`).join("  •  ") || "Tidak ada baris contoh"}</p>
+            <small>Pilih kecamatan dan kelurahan, lalu klik &quot;Sinkronkan&quot; agar data tampil di halaman pencarian publik.</small>
+          </div>}
+          {syncError && <div className="parcel-admin-alert">{syncError}</div>}
+          {syncReport && <div className="parcel-admin-alert success">{syncReport}</div>}
+          <p className="parcel-admin-help">Halaman publik hanya menampilkan pemilik pertama, pemilik akhir, luas, KW, dan tahun (diambil dari akhir Surat_Ukur, mis. GS.02062/1981 → 1981). Kolom lain pada sheet tidak disimpan. Sinkronisasi ulang memperbarui baris dengan Nomor_Hak yang sama dan tidak menghapus data.</p>
+        </section>
+
+
+        <section className="parcel-admin-card">
           <div className="parcel-admin-card-title"><div><h2>Impor rekap KW dari Excel</h2><p>Unggah data jumlah KW 4, KW 5, dan KW 6 untuk setiap kelurahan.</p></div></div>
           <div className="parcel-import-actions">
             <label className="btn" htmlFor="parcel-excel-file"><Upload size={16} /> {importing ? "Memproses…" : "Pilih file Excel"}<input id="parcel-excel-file" type="file" accept=".xlsx,.xlsm" onChange={importExcel} disabled={importing} hidden /></label>
