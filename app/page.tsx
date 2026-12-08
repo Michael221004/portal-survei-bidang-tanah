@@ -9,12 +9,23 @@ import { isConfigured, supabase } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 async function getStats() {
-  if (!isConfigured) return { visitors: 0, submissions: 0 };
-  const { data, error } = await supabase.rpc("public_survey_stats");
-  if (error || !data?.[0]) return { visitors: 0, submissions: 0 };
+  if (!isConfigured) {
+    return { visitors: 0, submissions: 0, kw456: 0, totalParcels: 0, activeSheets: 0 };
+  }
+
+  const [survey, parcels, kwParcels, sheets] = await Promise.all([
+    supabase.rpc("public_survey_stats"),
+    supabase.from("unmapped_land_parcels").select("id", { count: "exact", head: true }),
+    supabase.from("unmapped_land_parcels").select("id", { count: "exact", head: true }).in("kw", [4, 5, 6]),
+    supabase.from("google_sheets_sources").select("id", { count: "exact", head: true }),
+  ]);
+
   return {
-    visitors: Number(data[0].visitor_count || 0),
-    submissions: Number(data[0].submission_count || 0),
+    visitors: Number(survey.data?.[0]?.visitor_count || 0),
+    submissions: Number(survey.data?.[0]?.submission_count || 0),
+    totalParcels: parcels.error ? 0 : Number(parcels.count || 0),
+    kw456: kwParcels.error ? 0 : Number(kwParcels.count || 0),
+    activeSheets: sheets.error ? 0 : Number(sheets.count || 0),
   };
 }
 
@@ -96,12 +107,13 @@ const benefits = [
   ["03", "Akselerasi Kota Lengkap dan layanan elektronik", "Peningkatan kualitas data KW 4, 5, dan 6 menyempurnakan capaian Kota Lengkap secara spasial, memudahkan integrasi data pertanahan dan pemerintah daerah (integrasi NIB-NOP), serta mendukung One Map Policy dan layanan pertanahan elektronik."],
 ] as const;
 
-/** Angka dari Bab II dokumen RAP (Monitoring Kualitas Data Spasial ATR/BPN). Sesuaikan bila ada pemutakhiran. */
-const kwFacts = [
-  ["22.086", "Bidang berkategori KW 456", "Menurut Monitoring Kualitas Data Spasial Bidang Tanah ATR/BPN"],
-  ["61.778", "Total bidang tanah terdaftar", "Di wilayah Kantor Pertanahan Kota Bitung"],
-  ["100%", "Wilayah terpetakan foto udara", "Dapat dijadikan referensi verifikasi dan koreksi data spasial"],
-] as const;
+function makeKwFacts(stats: Awaited<ReturnType<typeof getStats>>) {
+  return [
+    [stats.kw456.toLocaleString("id-ID"), "Bidang berkategori KW 4, 5, dan 6", "Berdasarkan data yang tersimpan saat ini"],
+    [stats.totalParcels.toLocaleString("id-ID"), "Total bidang dalam data SIMPATI", "Mengikuti data yang masuk dari spreadsheet dan pengelolaan admin"],
+    [stats.activeSheets.toLocaleString("id-ID"), "Sumber Google Sheets terdaftar", "Spreadsheet yang terhubung dengan SIMPATI"],
+  ] as const;
+}
 
 const portalMenu = [
   { href: "/form", icon: FileText, title: "Formulir SIMPATI", text: "Sampaikan informasi letak dan data bidang tanah." },
@@ -117,6 +129,7 @@ const portalMenu = [
 
 export default async function Home() {
   const stats = await getStats();
+  const kwFacts = makeKwFacts(stats);
 
   return (
     <>
@@ -218,10 +231,10 @@ export default async function Home() {
                 ))}
               </dl>
               <p>
-                Kondisi ini umumnya disebabkan oleh pendaftaran tanah masa lalu yang berbasis dokumen manual, keterbatasan data koordinat pada sertipikat lama, belum optimalnya integrasi data analog ke sistem digital, perubahan kondisi fisik lapangan, serta keterbatasan sumber daya untuk validasi dan pemutakhiran data spasial.
+                Data bidang tanah yang belum terpetakan perlu ditangani secara bertahap agar informasi pertanahan semakin lengkap, akurat, dan mudah digunakan dalam pelayanan.
               </p>
               <p>
-                Dampaknya terasa pada pemeliharaan data, peralihan hak, pemecahan atau penggabungan bidang, dan layanan informasi pertanahan, serta berpotensi menimbulkan tumpang tindih data, konflik batas, dan ketidakpastian lokasi bidang tanah.
+                Pemutakhiran data membantu petugas dan masyarakat memastikan kesesuaian informasi bidang tanah, mendukung proses administrasi pertanahan, serta mengurangi potensi kesalahan lokasi dan batas bidang.
               </p>
             </div>
           </div>

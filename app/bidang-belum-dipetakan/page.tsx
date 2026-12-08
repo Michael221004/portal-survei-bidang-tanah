@@ -810,14 +810,14 @@ export default function AdminUnmappedParcelsPage() {
               <button className="btn secondary" type="button" onClick={testCsvConnection} disabled={csvTesting || !newUrl.trim()}>{csvTesting ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {csvTesting ? "Menguji koneksi…" : "Uji koneksi"}</button>
             </div>
           </form>
-          {csvResult?.error && <div className="parcel-admin-alert">Koneksi gagal: {csvResult.error}</div>}
+          {csvResult?.error && <div className="parcel-admin-alert error">Koneksi gagal: {csvResult.error}</div>}
           {csvResult?.success && <div className="parcel-admin-alert" style={{ borderColor: "#65a30d" }}>
             <b>{csvResult.message}</b><p>Baris data terbaca: {Number(csvResult.totalRows).toLocaleString("id-ID")} (dengan tahun dari surat ukur: {Number(csvResult.withYear).toLocaleString("id-ID")})</p>
             <p>Jumlah per KW: {Object.entries(csvResult.kwCounts ?? {}).map(([k, v]) => `${k}: ${v}`).join(", ") || "—"}</p>
             {csvResult.missingColumns?.length > 0 && <p>Kolom tidak ditemukan (akan kosong): {csvResult.missingColumns.join(", ")}</p>}
             <p><b>Contoh hasil baca:</b> {(csvResult.sample ?? []).map((r: any) => `${r.first_owner ?? "—"} / ${r.last_owner ?? "—"} / ${r.land_area ?? "—"} m² / KW ${r.kw ?? "—"} / ${r.measurement_year ?? "—"}`).join("  •  ") || "Tidak ada baris contoh"}</p>
           </div>}
-          {sourceError && <div className="parcel-admin-alert">{sourceError}</div>}
+          {sourceError && <div className="parcel-admin-alert error">{sourceError}</div>}
           {sourceMessage && <div className="parcel-admin-alert success">{sourceMessage}</div>}
 
           <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Daftar sumber ({sources.length})</h2><p>Menghapus sumber dari daftar ini juga menghapus data kelurahannya dari web. Jika file Google Sheets rusak, terhapus, atau tidak bisa dibuka, sinkronisasi hanya dicatat gagal dan data di web dibiarkan sampai sumbernya dihapus dari daftar ini.</p></div></div>
@@ -845,7 +845,6 @@ export default function AdminUnmappedParcelsPage() {
               ))}
             </tbody></table></div>
           )}
-          <p className="parcel-admin-help">Halaman publik hanya menampilkan pemilik pertama, pemilik akhir, luas, KW, dan tahun (dari akhir Surat_Ukur, mis. GS.02062/1981 → 1981). Sinkronisasi dibatalkan otomatis untuk sumber yang sheet-nya kosong, memiliki baris tanpa Nomor_Hak, atau akan kehilangan lebih dari separuh datanya sekaligus. Status pemetaan admin tetap dipertahankan.</p>
         </section>
 
         <section className="parcel-admin-card">
@@ -854,7 +853,6 @@ export default function AdminUnmappedParcelsPage() {
             <label className="btn" htmlFor="parcel-excel-file"><Upload size={16} /> {importing ? "Memproses…" : "Pilih file Excel"}<input id="parcel-excel-file" type="file" accept=".xlsx,.xlsm" onChange={importExcel} disabled={importing} hidden /></label>
             <button type="button" className="btn secondary" onClick={downloadTemplate}><Download size={16} /> Unduh template Excel</button>
           </div>
-          <p className="parcel-admin-help">Sistem dapat membaca beberapa susunan Excel: blok kecamatan berdampingan dalam satu sheet (seperti file rekap kamu), satu sheet per kecamatan, atau tabel dengan kolom Kecamatan, Kelurahan, KW 4, KW 5, dan KW 6. Nama kecamatan/kelurahan dikenali dengan pencocokan nama dan koreksi typo ringan. Jika data kelurahan yang sama muncul lebih dari sekali, kemunculan pertama dipakai dan duplikat dilaporkan. Data diperbarui berdasarkan pasangan kecamatan dan kelurahan.</p>
           {importReport && <div className="parcel-admin-alert success">{importReport}</div>}
         </section>
 
