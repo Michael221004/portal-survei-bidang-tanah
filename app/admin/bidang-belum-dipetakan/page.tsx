@@ -327,7 +327,7 @@ export default function AdminUnmappedParcelsPage() {
       setError("Pilih kecamatan dan kelurahan tujuan sebelum mengunggah Excel.");
       return;
     }
-    setDetailImporting(true);
+    setImporting(true);
     try {
       if (!/\.xlsx$/i.test(file.name)) throw new Error("Gunakan file Excel berformat .xlsx.");
       const workbook = new ExcelJS.Workbook();
@@ -423,7 +423,7 @@ export default function AdminUnmappedParcelsPage() {
       setImportReport(`Impor ${detailKelurahan}, Kecamatan ${detailKecamatan} selesai. ${inserted} data baru ditambahkan, ${updated} data diperbarui, ${skipped} gagal. ${issues.length ? `Catatan: ${issues.slice(0, 8).join(" | ")}` : "Semua baris berhasil diproses."}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "File Excel gagal diproses.");
-    } finally { setDetailImporting(false); }
+    } finally { setImporting(false); }
   }
 
   async function downloadTemplate() {
