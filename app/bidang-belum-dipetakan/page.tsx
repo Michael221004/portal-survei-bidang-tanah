@@ -36,6 +36,23 @@ type FormValues = {
   is_mapped: boolean;
 };
 
+type GoogleSource = {
+  id: string;
+  spreadsheet_url: string;
+  kecamatan: string;
+  kelurahan: string;
+  last_synced_at: string | null;
+  last_sync_source: string | null;
+  last_sync_status: string | null;
+  last_sync_message: string | null;
+};
+
+const parseSheetId = (value: string) =>
+  value.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/(?:e\/)?([a-zA-Z0-9_-]+)/)?.[1] ?? null;
+
+const formatTime = (iso: string) =>
+  new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+
 const emptyForm: FormValues = {
   kecamatan: "", kelurahan: "", land_area: "", measurement_year: "",
   kw: "", first_owner: "", last_owner: "", is_mapped: false,
@@ -145,22 +162,17 @@ export default function AdminUnmappedParcelsPage() {
   const [importReport, setImportReport] = useState("");
   const [detailKecamatan, setDetailKecamatan] = useState("");
   const [detailKelurahan, setDetailKelurahan] = useState("");
-  const [sheetUrl, setSheetUrl] = useState("");
-  const [sheetSaving, setSheetSaving] = useState(false);
-  const [sheetStatus, setSheetStatus] = useState("");
-  const [csvUrl, setCsvUrl] = useState("");
   const [csvTesting, setCsvTesting] = useState(false);
   const [csvResult, setCsvResult] = useState<any>(null);
-  const [syncKecamatan, setSyncKecamatan] = useState("");
-  const [syncKelurahan, setSyncKelurahan] = useState("");
-  const [syncing, setSyncing] = useState(false);
-  const [syncReport, setSyncReport] = useState("");
-  const [syncError, setSyncError] = useState("");
-  const [autoSyncing, setAutoSyncing] = useState(false);
-  const [autoSyncReport, setAutoSyncReport] = useState("");
-  const [autoSyncError, setAutoSyncError] = useState("");
-  const [lastSync, setLastSync] = useState<{ last_synced_at: string | null; last_sync_source: string | null; last_sync_status: string | null; last_sync_message: string | null } | null>(null);
-  const syncKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === syncKecamatan)?.kelurahan ?? [], [syncKecamatan]);
+  const [sources, setSources] = useState<GoogleSource[]>([]);
+  const [sourcesLoading, setSourcesLoading] = useState(false);
+  const [newUrl, setNewUrl] = useState("");
+  const [newKecamatan, setNewKecamatan] = useState("");
+  const [newKelurahan, setNewKelurahan] = useState("");
+  const [sourceBusy, setSourceBusy] = useState<string | null>(null);
+  const [sourceMessage, setSourceMessage] = useState("");
+  const [sourceError, setSourceError] = useState("");
+  const newKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === newKecamatan)?.kelurahan ?? [], [newKecamatan]);
   const detailKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === detailKecamatan)?.kelurahan ?? [], [detailKecamatan]);
 
   const kelurahanOptions = useMemo(
@@ -209,60 +221,36 @@ export default function AdminUnmappedParcelsPage() {
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
 
-  useEffect(() => {
-    if (!authorized) return;
-    loadRows();
-    supabase.from("google_sheets_config").select("spreadsheet_url,kecamatan,kelurahan").eq("id", "main").maybeSingle()
-      .then(({ data, error: configError }) => {
-        if (configError) setSheetStatus("Tabel konfigurasi belum tersedia. Jalankan SQL setup yang disertakan dalam paket proyek.");
-        else if (data?.spreadsheet_url) { setSheetUrl(data.spreadsheet_url); setCsvUrl((prev) => prev || data.spreadsheet_url); if (data.kecamatan) setSyncKecamatan(data.kecamatan); if (data.kelurahan) setSyncKelurahan(data.kelurahan); }
-      });
-  }, [authorized, loadRows]);
-
-  const loadLastSync = useCallback(async () => {
-    const { data, error: statusError } = await supabase
-      .from("google_sheets_config")
-      .select("last_synced_at,last_sync_source,last_sync_status,last_sync_message")
-      .eq("id", "main")
-      .maybeSingle();
-    if (!statusError && data) setLastSync(data);
+  const loadSources = useCallback(async () => {
+    setSourcesLoading(true);
+    const { data, error: sourcesError } = await supabase
+      .from("google_sheets_sources")
+      .select("id,spreadsheet_url,kecamatan,kelurahan,last_synced_at,last_sync_source,last_sync_status,last_sync_message")
+      .order("kecamatan")
+      .order("kelurahan");
+    if (sourcesError) {
+      setSourceError(/does not exist|schema cache/i.test(sourcesError.message)
+        ? "Tabel sumber belum tersedia. Jalankan supabase/google_sheets_multi_sources.sql di Supabase SQL Editor."
+        : `Gagal memuat sumber: ${sourcesError.message}`);
+    } else {
+      setSources((data ?? []) as GoogleSource[]);
+    }
+    setSourcesLoading(false);
   }, []);
 
   useEffect(() => {
-    if (authorized) loadLastSync();
-  }, [authorized, loadLastSync]);
+    if (!authorized) return;
+    loadRows();
+    loadSources();
+  }, [authorized, loadRows, loadSources]);
 
-  // Tombol sinkronisasi otomatis: menjalankan proses yang sama dengan jadwal 5 menit
-  // (memakai link, kecamatan, dan kelurahan yang sudah tersimpan).
-  async function runAutoSyncNow() {
-    setAutoSyncReport(""); setAutoSyncError("");
-    const confirmed = window.confirm("Jalankan sinkronisasi otomatis sekarang? Data pada kelurahan yang tersimpan akan disamakan dengan spreadsheet, dan baris yang sudah tidak ada di spreadsheet akan dihapus dari pencarian.");
-    if (!confirmed) return;
-    setAutoSyncing(true);
-    try {
-      const { data: authData } = await supabase.auth.getSession();
-      const token = authData.session?.access_token;
-      if (!token) throw new Error("Sesi login berakhir. Masuk kembali sebagai admin.");
-      const response = await fetch("/api/google-sheets/sync", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Sinkronisasi gagal.");
-      await loadRows();
-      setAutoSyncReport(`Sinkronisasi selesai untuk ${result.kelurahan}, Kecamatan ${result.kecamatan}: ${Number(result.upserted).toLocaleString("id-ID")} baris ditambahkan/diperbarui dan ${Number(result.deleted).toLocaleString("id-ID")} baris dihapus karena sudah tidak ada di spreadsheet.${result.issues?.length ? ` Catatan: ${result.issues.slice(0, 5).join(" | ")}` : ""}`);
-    } catch (e) {
-      setAutoSyncError(e instanceof Error ? e.message : "Sinkronisasi gagal.");
-    } finally {
-      setAutoSyncing(false);
-      await loadLastSync();
-    }
-  }
-
-  async function testCsvConnection(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function testCsvConnection() {
+    if (!newUrl.trim()) { setCsvResult({ error: "Isi link Google Sheets terlebih dahulu." }); return; }
     setCsvTesting(true); setCsvResult(null);
     try {
       const response = await fetch("/api/google-sheets/test", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: csvUrl.trim() }),
+        body: JSON.stringify({ url: newUrl.trim() }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Uji koneksi gagal.");
@@ -272,76 +260,128 @@ export default function AdminUnmappedParcelsPage() {
     } finally { setCsvTesting(false); }
   }
 
-  async function syncFromGoogleSheets() {
-    setSyncReport(""); setSyncError("");
-    if (!syncKecamatan || !syncKelurahan) { setSyncError("Pilih kecamatan dan kelurahan tujuan terlebih dahulu."); return; }
-    if (!csvUrl.trim()) { setSyncError("Simpan link Google Sheets utama terlebih dahulu."); return; }
-    if (sheetUrl.trim() !== csvUrl.trim()) { setSyncError("Link berubah. Klik Simpan link spreadsheet terlebih dahulu sebelum memperbarui data."); return; }
-    const confirmed = window.confirm(`Sinkronisasi penuh ${syncKelurahan}, Kecamatan ${syncKecamatan}? Data bidang tanah pada lokasi ini yang sudah tidak ada di spreadsheet akan dihapus dari database dan tidak tampil lagi di pencarian.`);
-    if (!confirmed) return;
-    setSyncing(true);
-    try {
-      const sheetMatch = csvUrl.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
-      if (!sheetMatch) throw new Error("Link harus berupa URL Google Sheets yang valid.");
-      const { error: configError } = await supabase.from("google_sheets_config").upsert({
-        id: "main", spreadsheet_url: csvUrl.trim(), spreadsheet_id: sheetMatch[1],
-        kecamatan: syncKecamatan, kelurahan: syncKelurahan, updated_at: new Date().toISOString(),
-      }, { onConflict: "id" });
-      if (configError) throw new Error(`Gagal menyimpan konfigurasi otomatis: ${configError.message}`);
-      const response = await fetch("/api/google-sheets/rows", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: csvUrl.trim() }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Sinkronisasi gagal.");
-      if ((result.issues ?? []).some((issue: string) => /tidak ada Nomor_Hak/i.test(issue))) {
-        throw new Error("Ada baris spreadsheet tanpa Nomor_Hak. Sinkronisasi dibatalkan agar data yang masih ada tidak terhapus keliru. Periksa baris yang dilaporkan lalu coba lagi.");
-      }
-      const items = result.items as Array<{
-        nomor_hak: string; surat_ukur: string | null; land_area: number | null;
-        measurement_year: number | null; kw: number | null; first_owner: string | null; last_owner: string | null;
-      }>;
-      if (!items.length) throw new Error("Tidak ada baris data yang terbaca dari sheet.");
-      // Full sync dijalankan dalam satu transaksi melalui RPC Supabase:
-      // upsert baris terbaru lalu hapus baris sumber yang sudah tidak ada di sheet.
-      // Fungsi SQL memverifikasi role admin dan tidak mengubah is_mapped.
-      const payload = items.map((item) => ({
-        ...item,
-        kecamatan: syncKecamatan,
-        kelurahan: syncKelurahan,
-        owner_name: item.last_owner || item.first_owner,
-      }));
-      const { data: syncResult, error: syncRpcError } = await supabase.rpc("sync_google_sheet_parcels_full", {
-        p_kecamatan: syncKecamatan,
-        p_kelurahan: syncKelurahan,
-        p_items: payload,
-      });
-      if (syncRpcError) {
-        const hint = /function .* does not exist|Could not find the function/i.test(syncRpcError.message)
-          ? " Jalankan supabase/google_sheets_full_sync.sql di Supabase SQL Editor terlebih dahulu." : "";
-        throw new Error(`${syncRpcError.message}.${hint}`);
-      }
-      const done = Number(syncResult?.upserted ?? payload.length);
-      const removed = Number(syncResult?.deleted ?? 0);
-      await loadRows();
-      setSyncReport(`Sinkronisasi penuh ${syncKelurahan}, Kecamatan ${syncKecamatan} selesai: ${done.toLocaleString("id-ID")} baris ditambahkan/diperbarui dan ${removed.toLocaleString("id-ID")} baris yang sudah tidak ada di spreadsheet dihapus dari daftar pencarian. ${result.issues?.length ? `Catatan: ${result.issues.slice(0, 5).join(" | ")}` : ""}`);
-    } catch (e) {
-      setSyncError(e instanceof Error ? e.message : "Sinkronisasi gagal.");
-    } finally { setSyncing(false); }
+  // Memanggil sinkronisasi di server (sama dengan jadwal 5 menit). Tanpa sourceId = semua sumber.
+  async function callSync(sourceId?: string) {
+    const { data: authData } = await supabase.auth.getSession();
+    const token = authData.session?.access_token;
+    if (!token) throw new Error("Sesi login berakhir. Masuk kembali sebagai admin.");
+    const response = await fetch("/api/google-sheets/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(sourceId ? { sourceId } : {}),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Sinkronisasi gagal.");
+    return result;
   }
 
-  async function saveSpreadsheetLink(event: FormEvent<HTMLFormElement>) {
+  async function addSource(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSheetStatus("");
-    const match = sheetUrl.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
-    if (!match) { setSheetStatus("Link tidak valid. Masukkan URL Google Sheets yang lengkap."); return; }
-    setSheetSaving(true);
-    const { error: saveError } = await supabase.from("google_sheets_config").upsert({
-      id: "main", spreadsheet_url: sheetUrl.trim(), spreadsheet_id: match[1], kecamatan: syncKecamatan || null, kelurahan: syncKelurahan || null, updated_at: new Date().toISOString(),
-    }, { onConflict: "id" });
-    setSheetSaving(false);
-    if (!saveError) setCsvUrl(sheetUrl.trim());
-    setSheetStatus(saveError ? `Gagal menyimpan link: ${saveError.message}` : "Link Google Sheets berhasil disimpan. Sumber data di bagian sinkronisasi telah diperbarui.");
+    setSourceMessage(""); setSourceError("");
+    const url = newUrl.trim();
+    const sheetId = parseSheetId(url);
+    if (!sheetId) { setSourceError("Link tidak valid. Masukkan URL Google Sheets yang lengkap."); return; }
+    if (!newKecamatan || !newKelurahan) { setSourceError("Pilih kecamatan dan kelurahan tujuan terlebih dahulu."); return; }
+    setSourceBusy("add");
+    try {
+      const { data: inserted, error: insertError } = await supabase
+        .from("google_sheets_sources")
+        .insert({ spreadsheet_url: url, spreadsheet_id: sheetId, kecamatan: newKecamatan, kelurahan: newKelurahan })
+        .select("id")
+        .single();
+      if (insertError) {
+        throw new Error(insertError.code === "23505"
+          ? `${newKelurahan}, Kecamatan ${newKecamatan} sudah punya sumber. Ganti link-nya di daftar di bawah, atau hapus sumber lamanya terlebih dahulu.`
+          : insertError.message);
+      }
+      setNewUrl(""); setNewKelurahan(""); setCsvResult(null);
+      try {
+        const result = await callSync(inserted.id);
+        await loadRows();
+        setSourceMessage(`Sumber ditambahkan dan disinkronkan: ${result.message}`);
+      } catch (syncErr) {
+        setSourceError(`Sumber tersimpan, tetapi sinkronisasi pertama gagal: ${syncErr instanceof Error ? syncErr.message : "kesalahan tidak diketahui"}`);
+      }
+      await loadSources();
+    } catch (e) {
+      setSourceError(e instanceof Error ? e.message : "Gagal menambahkan sumber.");
+    } finally { setSourceBusy(null); }
+  }
+
+  async function syncSource(source: GoogleSource) {
+    setSourceMessage(""); setSourceError("");
+    setSourceBusy(source.id);
+    try {
+      const result = await callSync(source.id);
+      await loadRows();
+      setSourceMessage(`${source.kelurahan}, Kecamatan ${source.kecamatan}: ${result.message}${result.issues?.length ? ` Catatan: ${result.issues.slice(0, 5).join(" | ")}` : ""}`);
+    } catch (e) {
+      setSourceError(`${source.kelurahan}: ${e instanceof Error ? e.message : "Sinkronisasi gagal."}`);
+    } finally {
+      setSourceBusy(null);
+      await loadSources();
+    }
+  }
+
+  async function syncAllSources() {
+    setSourceMessage(""); setSourceError("");
+    setSourceBusy("all");
+    try {
+      const result = await callSync();
+      await loadRows();
+      const failed = (result.results ?? []).filter((r: { ok: boolean }) => !r.ok) as Array<{ kelurahan: string; message: string }>;
+      setSourceMessage(`Selesai: ${result.succeeded} sumber berhasil, ${result.failed} gagal${result.skipped ? `, ${result.skipped} belum sempat diproses (akan dilanjutkan jadwal berikutnya)` : ""}.`);
+      if (failed.length) setSourceError(failed.slice(0, 5).map((f) => `${f.kelurahan}: ${f.message}`).join(" | "));
+    } catch (e) {
+      setSourceError(e instanceof Error ? e.message : "Sinkronisasi gagal.");
+    } finally {
+      setSourceBusy(null);
+      await loadSources();
+    }
+  }
+
+  async function changeSourceLink(source: GoogleSource) {
+    setSourceMessage(""); setSourceError("");
+    const input = window.prompt(`Link Google Sheets baru untuk ${source.kelurahan}, Kecamatan ${source.kecamatan}:`, source.spreadsheet_url);
+    if (input === null) return;
+    const url = input.trim();
+    const sheetId = parseSheetId(url);
+    if (!sheetId) { setSourceError("Link tidak valid. Masukkan URL Google Sheets yang lengkap."); return; }
+    if (url === source.spreadsheet_url) return;
+    setSourceBusy(source.id);
+    try {
+      const { error: updateError } = await supabase
+        .from("google_sheets_sources")
+        .update({ spreadsheet_url: url, spreadsheet_id: sheetId, updated_at: new Date().toISOString() })
+        .eq("id", source.id);
+      if (updateError) throw new Error(updateError.message);
+      const result = await callSync(source.id);
+      await loadRows();
+      setSourceMessage(`Link diganti dan disinkronkan: ${result.message}`);
+    } catch (e) {
+      setSourceError(`Link tersimpan, tetapi sinkronisasi gagal: ${e instanceof Error ? e.message : "kesalahan tidak diketahui"}`);
+    } finally {
+      setSourceBusy(null);
+      await loadSources();
+    }
+  }
+
+  async function removeSource(source: GoogleSource) {
+    setSourceMessage(""); setSourceError("");
+    const confirmed = window.confirm(`Hapus sumber ${source.kelurahan}, Kecamatan ${source.kecamatan}?\n\nSemua data bidang tanah hasil sinkronisasi untuk kelurahan ini akan DIHAPUS dari web dan tidak tampil lagi di pencarian. Isi Google Sheets sendiri tidak berubah.`);
+    if (!confirmed) return;
+    setSourceBusy(source.id);
+    try {
+      const { data, error: removeError } = await supabase.rpc("delete_google_sheet_source", { p_id: source.id });
+      if (removeError) throw new Error(removeError.message);
+      await loadRows();
+      setSourceMessage(`Sumber ${source.kelurahan} dihapus beserta ${Number(data?.deleted ?? 0).toLocaleString("id-ID")} baris datanya dari pencarian.`);
+    } catch (e) {
+      setSourceError(e instanceof Error ? e.message : "Gagal menghapus sumber.");
+    } finally {
+      setSourceBusy(null);
+      await loadSources();
+    }
   }
 
   const filteredRows = useMemo(() => {
@@ -758,29 +798,16 @@ export default function AdminUnmappedParcelsPage() {
         </section>
 
         <section className="parcel-admin-card">
-          <div className="parcel-admin-card-title"><div><h2>Hubungkan Google Sheets bidang tanah</h2><p>Masukkan link spreadsheet utama. Data pada sheet ini nantinya menjadi sumber daftar bidang tanah yang belum dipetakan.</p></div></div>
-          <form className="parcel-admin-form" onSubmit={saveSpreadsheetLink}>
+          <div className="parcel-admin-card-title"><div><h2>Sumber Google Sheets per kelurahan</h2><p>Satu spreadsheet untuk satu kelurahan. Server menyinkronkan semua sumber setiap 5 menit: baris baru ditambahkan, baris berubah diperbarui, dan baris yang dihapus dari spreadsheet ikut dihapus dari pencarian.</p></div></div>
+          <form className="parcel-admin-form" onSubmit={addSource}>
             <label style={{ gridColumn: "1 / -1" }}>Link Google Sheets
-              <input type="url" required value={sheetUrl} onChange={(e) => setSheetUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." />
+              <input type="url" required value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." />
             </label>
+            <label>Kecamatan<select value={newKecamatan} onChange={(e) => { setNewKecamatan(e.target.value); setNewKelurahan(""); }}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
+            <label>Kelurahan<select value={newKelurahan} disabled={!newKecamatan} onChange={(e) => setNewKelurahan(e.target.value)}><option value="">Pilih kelurahan</option>{newKelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
             <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
-              <button className="btn" type="submit" disabled={sheetSaving}>{sheetSaving ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />} {sheetSaving ? "Menyimpan…" : "Simpan link spreadsheet"}</button>
-              <button className="btn secondary" type="button" onClick={syncFromGoogleSheets} disabled={syncing || !csvUrl.trim() || sheetUrl.trim() !== csvUrl.trim()}>{syncing ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {syncing ? "Menyinkronkan…" : "Sinkronkan data"}</button>
-              {sheetUrl && <a className="btn secondary" href={sheetUrl} target="_blank" rel="noreferrer noopener">Buka Google Sheets</a>}
-            </div>
-          </form>
-          <p className="parcel-admin-help">Link utama disimpan di Supabase. Bagian sinkronisasi di bawah menggunakan link tersimpan ini sebagai sumber data; pilih kecamatan dan kelurahan tujuan sebelum memperbarui data.</p>
-          {sheetStatus && <div className="parcel-admin-alert">{sheetStatus}</div>}
-          <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Uji koneksi &amp; sinkronkan per kelurahan</h2><p>Sumber link di bagian ini otomatis mengikuti link utama yang disimpan di atas. Pilih kecamatan dan kelurahan tujuan, lalu uji atau perbarui data dari spreadsheet tersebut.</p></div></div>
-          <form className="parcel-admin-form" onSubmit={testCsvConnection}>
-            <label style={{ gridColumn: "1 / -1" }}>Link tab Google Sheets
-              <input type="url" value={csvUrl} readOnly placeholder="Link sumber akan diambil dari konfigurasi yang disimpan di atas" />
-            </label>
-            <label>Kecamatan tujuan<select value={syncKecamatan} onChange={(e) => { setSyncKecamatan(e.target.value); setSyncKelurahan(""); }}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
-            <label>Kelurahan tujuan<select value={syncKelurahan} disabled={!syncKecamatan} onChange={(e) => setSyncKelurahan(e.target.value)}><option value="">Pilih kelurahan</option>{syncKelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
-            <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
-              <button className="btn secondary" type="submit" disabled={csvTesting || !csvUrl.trim()}>{csvTesting ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {csvTesting ? "Menguji koneksi…" : "Uji koneksi"}</button>
-              <button className="btn" type="button" onClick={syncFromGoogleSheets} disabled={syncing || !csvUrl.trim()}>{syncing ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />} {syncing ? "Menyinkronkan…" : "Sinkronkan & samakan data"}</button>
+              <button className="btn" type="submit" disabled={!!sourceBusy}>{sourceBusy === "add" ? <LoaderCircle className="spin" size={16} /> : <Plus size={16} />} {sourceBusy === "add" ? "Menambahkan…" : "Tambah sumber & sinkronkan"}</button>
+              <button className="btn secondary" type="button" onClick={testCsvConnection} disabled={csvTesting || !newUrl.trim()}>{csvTesting ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {csvTesting ? "Menguji koneksi…" : "Uji koneksi"}</button>
             </div>
           </form>
           {csvResult?.error && <div className="parcel-admin-alert">Koneksi gagal: {csvResult.error}</div>}
@@ -789,34 +816,37 @@ export default function AdminUnmappedParcelsPage() {
             <p>Jumlah per KW: {Object.entries(csvResult.kwCounts ?? {}).map(([k, v]) => `${k}: ${v}`).join(", ") || "—"}</p>
             {csvResult.missingColumns?.length > 0 && <p>Kolom tidak ditemukan (akan kosong): {csvResult.missingColumns.join(", ")}</p>}
             <p><b>Contoh hasil baca:</b> {(csvResult.sample ?? []).map((r: any) => `${r.first_owner ?? "—"} / ${r.last_owner ?? "—"} / ${r.land_area ?? "—"} m² / KW ${r.kw ?? "—"} / ${r.measurement_year ?? "—"}`).join("  •  ") || "Tidak ada baris contoh"}</p>
-            <small>Pilih kecamatan dan kelurahan, lalu klik &quot;Sinkronkan&quot; agar data tampil di halaman pencarian publik.</small>
           </div>}
-          {syncError && <div className="parcel-admin-alert">{syncError}</div>}
-          {syncReport && <div className="parcel-admin-alert success">{syncReport}</div>}
-          <p className="parcel-admin-help">Halaman publik hanya menampilkan pemilik pertama, pemilik akhir, luas, KW, dan tahun (diambil dari akhir Surat_Ukur, mis. GS.02062/1981 → 1981). Kolom lain pada sheet tidak disimpan. Sinkronisasi penuh menyamakan data dengan spreadsheet: baris baru ditambahkan, baris berubah diperbarui, dan baris yang sudah dihapus dari spreadsheet dihapus dari daftar pencarian. Status pemetaan admin tetap dipertahankan.</p>
-        </section>
+          {sourceError && <div className="parcel-admin-alert">{sourceError}</div>}
+          {sourceMessage && <div className="parcel-admin-alert success">{sourceMessage}</div>}
 
-        <section className="parcel-admin-card">
-          <div className="parcel-admin-card-title"><div><h2>Sinkronisasi otomatis Google Sheets</h2><p>Server membaca spreadsheet yang tersimpan secara berkala (setiap 5 menit) dan menyamakan daftar pencarian: baris baru ditambahkan, baris berubah diperbarui, baris yang dihapus dari spreadsheet ikut dihapus.</p></div></div>
-          <div className="parcel-admin-alert" style={{ borderColor: lastSync?.last_sync_status === "error" ? undefined : "#65a30d" }}>
-            {lastSync?.last_synced_at ? (
-              <>
-                <b>Sinkronisasi terakhir: {new Date(lastSync.last_synced_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })} ({lastSync.last_sync_source === "cron" ? "otomatis terjadwal" : "tombol admin"}) — {lastSync.last_sync_status === "success" ? "berhasil" : "gagal"}</b>
-                {lastSync.last_sync_message && <p>{lastSync.last_sync_message}</p>}
-              </>
-            ) : (
-              <b>Belum ada catatan sinkronisasi otomatis. Pastikan SQL setup sudah dijalankan, lalu tekan tombol di bawah untuk mencoba.</b>
-            )}
-          </div>
+          <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Daftar sumber ({sources.length})</h2><p>Menghapus sumber dari daftar ini juga menghapus data kelurahannya dari web. Jika file Google Sheets rusak, terhapus, atau tidak bisa dibuka, sinkronisasi hanya dicatat gagal dan data di web dibiarkan sampai sumbernya dihapus dari daftar ini.</p></div></div>
           <div className="parcel-import-actions">
-            <button className="btn" type="button" onClick={runAutoSyncNow} disabled={autoSyncing || !sheetUrl.trim()}>{autoSyncing ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {autoSyncing ? "Menyinkronkan…" : "Sinkronkan otomatis sekarang"}</button>
-            <button className="btn secondary" type="button" onClick={loadLastSync}>Muat ulang status</button>
+            <button className="btn" type="button" onClick={syncAllSources} disabled={!!sourceBusy || sources.length === 0}>{sourceBusy === "all" ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {sourceBusy === "all" ? "Menyinkronkan semua…" : "Sinkronkan semua sekarang"}</button>
+            <button className="btn secondary" type="button" onClick={loadSources} disabled={sourcesLoading}>Muat ulang status</button>
           </div>
-          {autoSyncError && <div className="parcel-admin-alert">{autoSyncError}</div>}
-          {autoSyncReport && <div className="parcel-admin-alert success">{autoSyncReport}</div>}
-          <p className="parcel-admin-help">Tombol ini memakai link, kecamatan, dan kelurahan yang sudah disimpan di bagian &quot;Hubungkan Google Sheets&quot; di atas. Sinkronisasi dibatalkan otomatis jika sheet kosong, ada baris tanpa Nomor_Hak, atau lebih dari separuh data akan terhapus sekaligus.</p>
+          {sources.length === 0 ? (
+            <p className="parcel-admin-help">Belum ada sumber. Tambahkan link spreadsheet beserta kelurahannya di atas.</p>
+          ) : (
+            <div className="parcel-admin-table-wrap"><table className="parcel-admin-table"><thead><tr><th>Kecamatan / Kelurahan</th><th>Spreadsheet</th><th>Sinkronisasi terakhir</th><th>Aksi</th></tr></thead><tbody>
+              {sources.map((s) => (
+                <tr key={s.id}>
+                  <td><b>{s.kelurahan}</b><small>{s.kecamatan}</small></td>
+                  <td><a href={s.spreadsheet_url} target="_blank" rel="noreferrer noopener">Buka sheet</a></td>
+                  <td>{s.last_synced_at
+                    ? <><b>{formatTime(s.last_synced_at)}</b> ({s.last_sync_source === "cron" ? "terjadwal" : "tombol admin"}) — {s.last_sync_status === "success" ? "berhasil" : "gagal"}<small>{s.last_sync_message}</small></>
+                    : "Belum pernah"}</td>
+                  <td><div className="parcel-row-actions">
+                    <button title="Sinkronkan sumber ini" disabled={!!sourceBusy} onClick={() => syncSource(s)}>{sourceBusy === s.id ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />}</button>
+                    <button title="Ganti link" disabled={!!sourceBusy} onClick={() => changeSourceLink(s)}><Pencil size={15} /></button>
+                    <button title="Hapus sumber dan datanya" className="danger" disabled={!!sourceBusy} onClick={() => removeSource(s)}><Trash2 size={15} /></button>
+                  </div></td>
+                </tr>
+              ))}
+            </tbody></table></div>
+          )}
+          <p className="parcel-admin-help">Halaman publik hanya menampilkan pemilik pertama, pemilik akhir, luas, KW, dan tahun (dari akhir Surat_Ukur, mis. GS.02062/1981 → 1981). Sinkronisasi dibatalkan otomatis untuk sumber yang sheet-nya kosong, memiliki baris tanpa Nomor_Hak, atau akan kehilangan lebih dari separuh datanya sekaligus. Status pemetaan admin tetap dipertahankan.</p>
         </section>
-
 
         <section className="parcel-admin-card">
           <div className="parcel-admin-card-title"><div><h2>Impor rekap KW dari Excel</h2><p>Unggah data jumlah KW 4, KW 5, dan KW 6 untuk setiap kelurahan.</p></div></div>
