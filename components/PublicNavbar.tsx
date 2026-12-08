@@ -36,7 +36,7 @@ const tabLinks: TabLink[] = [
   { href: "/", label: "Beranda", Icon: Home },
   { href: "/pencarian", label: "Pencarian", Icon: Search },
   { href: "/form", label: "Formulir", Icon: FileText, primary: true },
-  { href: "/rekap-kw", label: "Rekap KW", Icon: ClipboardList },
+  { href: "/pencarian?tab=kw", label: "Rekap KW", Icon: ClipboardList },
 ];
 
 /** Sisa menu yang dibuka lewat tab "Lainnya". */
@@ -54,6 +54,23 @@ const DESKTOP_QUERY = "(min-width: 1080px)";
 export default function PublicNavbar() {
   const pathname = usePathname() ?? "";
   const [moreOpen, setMoreOpen] = useState(false);
+  const [kwTab, setKwTab] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  /** Pil laptop menciut jadi logo saat halaman di-scroll; terbuka lagi saat kursor diarahkan (diatur di CSS). */
+  useEffect(() => {
+    function onScroll() {
+      setCollapsed(window.scrollY > 80);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  /** Tab "Rekap KW" membuka /pencarian?tab=kw; bedakan dari tab "Pencarian" yang path-nya sama. */
+  useEffect(() => {
+    setKwTab(new URLSearchParams(window.location.search).get("tab") === "kw");
+  }, [pathname]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -76,10 +93,15 @@ export default function PublicNavbar() {
   }, [pathname]);
 
   const closeMore = () => setMoreOpen(false);
+  const isTabActive = (href: string) => {
+    if (href === "/pencarian") return pathname === "/pencarian" && !kwTab;
+    if (href.startsWith("/pencarian?tab=kw")) return pathname === "/pencarian" && kwTab;
+    return pathname === href;
+  };
 
   return (
     <>
-      <header className="public-header">
+      <header className={`public-header${collapsed ? " is-collapsed" : ""}`}>
         <div className="public-header-inner">
           <Link href="/" className="brand" aria-label="SIMPATI Bitung - Beranda" onClick={closeMore}>
             <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" width={48} height={48} /></span>
@@ -120,8 +142,11 @@ export default function PublicNavbar() {
             href={href}
             key={href}
             className={`tab-item${primary ? " tab-primary" : ""}`}
-            aria-current={pathname === href ? "page" : undefined}
-            onClick={closeMore}
+            aria-current={isTabActive(href) ? "page" : undefined}
+            onClick={() => {
+              setKwTab(href.includes("tab=kw"));
+              closeMore();
+            }}
           >
             <span className="tab-icon"><Icon size={primary ? 22 : 21} strokeWidth={primary ? 2.1 : 1.9} aria-hidden="true" /></span>
             <span>{label}</span>
