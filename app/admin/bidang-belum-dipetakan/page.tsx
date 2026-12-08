@@ -145,7 +145,9 @@ export default function AdminUnmappedParcelsPage() {
   const [importReport, setImportReport] = useState("");
   const [detailKecamatan, setDetailKecamatan] = useState("");
   const [detailKelurahan, setDetailKelurahan] = useState("");
-  const [detailImporting, setDetailImporting] = useState(false);
+  const [sheetUrl, setSheetUrl] = useState("");
+  const [sheetSaving, setSheetSaving] = useState(false);
+  const [sheetStatus, setSheetStatus] = useState("");
   const detailKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === detailKecamatan)?.kelurahan ?? [], [detailKecamatan]);
 
   const kelurahanOptions = useMemo(
@@ -195,8 +197,27 @@ export default function AdminUnmappedParcelsPage() {
   }, []);
 
   useEffect(() => {
-    if (authorized) loadRows();
+    if (!authorized) return;
+    loadRows();
+    supabase.from("google_sheets_config").select("spreadsheet_url").eq("id", "main").maybeSingle()
+      .then(({ data, error: configError }) => {
+        if (configError) setSheetStatus("Tabel konfigurasi belum tersedia. Jalankan SQL setup yang disertakan dalam paket proyek.");
+        else if (data?.spreadsheet_url) setSheetUrl(data.spreadsheet_url);
+      });
   }, [authorized, loadRows]);
+
+  async function saveSpreadsheetLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSheetStatus("");
+    const match = sheetUrl.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    if (!match) { setSheetStatus("Link tidak valid. Masukkan URL Google Sheets yang lengkap."); return; }
+    setSheetSaving(true);
+    const { error: saveError } = await supabase.from("google_sheets_config").upsert({
+      id: "main", spreadsheet_url: sheetUrl.trim(), spreadsheet_id: match[1], updated_at: new Date().toISOString(),
+    }, { onConflict: "id" });
+    setSheetSaving(false);
+    setSheetStatus(saveError ? `Gagal menyimpan link: ${saveError.message}` : "Link Google Sheets berhasil disimpan. Tahap berikutnya adalah mengaktifkan pembacaan dan sinkronisasi data.");
+  }
 
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -612,16 +633,18 @@ export default function AdminUnmappedParcelsPage() {
         </section>
 
         <section className="parcel-admin-card">
-          <div className="parcel-admin-card-title"><div><h2>Impor data bidang tanah dari Excel</h2><p>Untuk saat ini, satu file Excel digunakan untuk satu kelurahan.</p></div></div>
-          <div className="parcel-admin-form">
-            <label>Kecamatan<select value={detailKecamatan} onChange={(e) => { setDetailKecamatan(e.target.value); setDetailKelurahan(""); }}><option value="">Pilih kecamatan</option>{wilayahBitung.map((w) => <option key={w.kecamatan} value={w.kecamatan}>{w.kecamatan}</option>)}</select></label>
-            <label>Kelurahan<select value={detailKelurahan} disabled={!detailKecamatan} onChange={(e) => setDetailKelurahan(e.target.value)}><option value="">Pilih kelurahan</option>{detailKelurahanOptions.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
-          </div>
-          <div className="parcel-import-actions">
-            <label className="btn" htmlFor="detail-parcel-excel"><Upload size={16} /> {detailImporting ? "Memproses…" : "Unggah Excel bidang tanah"}<input id="detail-parcel-excel" type="file" accept=".xlsx" onChange={importDetailExcel} disabled={detailImporting || !detailKelurahan} hidden /></label>
-          </div>
-          <p className="parcel-admin-help">Kolom yang dikenali: Surat_Ukur, Luas, KW, Pemilik_Pertama, Pemilik_Akhir, dan Kolom 1 (tahun). Nama kolom alternatif juga didukung. Data dengan nomor surat ukur yang sama pada kelurahan tersebut akan diperbarui, bukan digandakan. Data baru otomatis masuk ke daftar pencarian publik selama statusnya belum dipetakan. Pilih kelurahan tujuan secara manual agar lokasi tidak ditebak dari nama file.</p>
-          {importReport && <div className="parcel-admin-alert success">{importReport}</div>}
+          <div className="parcel-admin-card-title"><div><h2>Hubungkan Google Sheets bidang tanah</h2><p>Masukkan link spreadsheet utama. Data pada sheet ini nantinya menjadi sumber daftar bidang tanah yang belum dipetakan.</p></div></div>
+          <form className="parcel-admin-form" onSubmit={saveSpreadsheetLink}>
+            <label style={{ gridColumn: "1 / -1" }}>Link Google Sheets
+              <input type="url" required value={sheetUrl} onChange={(e) => setSheetUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." />
+            </label>
+            <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
+              <button className="btn" type="submit" disabled={sheetSaving}>{sheetSaving ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />} {sheetSaving ? "Menyimpan…" : "Simpan link spreadsheet"}</button>
+              {sheetUrl && <a className="btn secondary" href={sheetUrl} target="_blank" rel="noreferrer">Buka Google Sheets</a>}
+            </div>
+          </form>
+          <p className="parcel-admin-help">Gunakan link Google Sheets yang berisi data bidang tanah. Akun/server integrasi harus diberi akses membaca spreadsheet. Penyimpanan link ini belum menjalankan sinkronisasi; konektor pembaca Google Sheets dan pemetaan kolom akan diaktifkan pada tahap integrasi berikutnya.</p>
+          {sheetStatus && <div className="parcel-admin-alert">{sheetStatus}</div>}
         </section>
 
         <section className="parcel-admin-card">
