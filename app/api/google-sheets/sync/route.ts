@@ -171,14 +171,37 @@ export async function POST(request: NextRequest) {
   const { data: userData, error: userError } = await db.auth.getUser(token);
   if (userError || !userData.user) return NextResponse.json({ error: "Sesi login tidak valid." }, { status: 401 });
 
-  const { data: roleData } = await db
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userData.user.id)
-    .maybeSingle();
-  if (roleData?.role !== "admin") {
-    return NextResponse.json({ error: "Hanya administrator yang dapat menyinkronkan data." }, { status: 403 });
-  }
+
+const { data: roleData, error: roleError } = await db
+  .from("user_roles")
+  .select("role")
+  .eq("user_id", userData.user.id)
+  .maybeSingle();
+
+if (roleError) {
+  console.error("[SYNC] Gagal membaca user_roles:", {
+    message: roleError.message,
+    userId: userData.user.id,
+  });
+
+  return NextResponse.json(
+    { error: "Gagal memeriksa hak akses administrator." },
+    { status: 500 }
+  );
+}
+
+console.log("[SYNC] Pemeriksaan administrator:", {
+  userId: userData.user.id,
+  role: roleData?.role ?? null,
+});
+
+if (roleData?.role !== "admin") {
+  return NextResponse.json(
+    { error: "Akun ini tidak memiliki hak administrator." },
+    { status: 403 }
+  );
+}
+
 
   const body = await request.json().catch(() => ({}));
   const sourceId = typeof body?.sourceId === "string" ? body.sourceId : undefined;
