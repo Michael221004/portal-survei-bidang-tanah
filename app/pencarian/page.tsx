@@ -135,6 +135,8 @@ function SearchContent() {
   const params = useSearchParams();
   const [input, setInput] = useState("");
   const [showKW, setShowKW] = useState(() => params.get("tab") === "kw");
+  // Ikuti perubahan ?tab=kw saat berpindah lewat navbar (komponen yang sama tidak dibuat ulang).
+  useEffect(() => { setShowKW(params.get("tab") === "kw"); }, [params]);
   const [kelurahan, setKelurahan] = useState(() => {
     const initial = params.get("kelurahan") ?? "";
     return wilayahBitung.some((w) => (w.kelurahan as readonly string[]).includes(initial)) ? initial : "";
