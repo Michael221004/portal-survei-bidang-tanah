@@ -1,12 +1,14 @@
 -- Statistik agregat untuk angka di beranda SIMPATI.
--- Fungsi ini menghindari akses publik langsung ke tabel daftar sumber Google Sheets.
--- Jalankan sekali di Supabase Dashboard > SQL Editor.
+-- Fungsi ini hanya mengembalikan jumlah bidang dan kecamatan, bukan daftar data.
+-- Jalankan di Supabase Dashboard > SQL Editor setelah memperbarui aplikasi.
 
-create or replace function public.public_simpati_home_stats()
+drop function if exists public.public_simpati_home_stats();
+
+create function public.public_simpati_home_stats()
 returns table (
   total_parcels bigint,
   kw456 bigint,
-  active_sheets bigint
+  total_districts bigint
 )
 language sql
 stable
@@ -16,7 +18,11 @@ as $$
   select
     (select count(*) from public.unmapped_land_parcels),
     (select count(*) from public.unmapped_land_parcels where kw in (4, 5, 6)),
-    (select count(*) from public.google_sheets_sources);
+    (
+      select count(distinct btrim(kecamatan))
+      from public.unmapped_land_parcels
+      where nullif(btrim(kecamatan), '') is not null
+    );
 $$;
 
 revoke all on function public.public_simpati_home_stats() from public;
