@@ -1,29 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
-  Menu,
-  X,
+  ClipboardList,
+  Ellipsis,
+  FileText,
   Home,
   Info,
   Landmark,
   Lightbulb,
-  Search,
+  ListOrdered,
   Phone,
-  FileText,
-  Map,
+  Search,
+  type LucideIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
-type NavLink = {
-  href: string;
-  label: string;
-  Icon?: LucideIcon;
-};
+type NavLink = { href: string; label: string; Icon: LucideIcon };
+type TabLink = NavLink & { primary?: boolean };
 
-const links: NavLink[] = [
+/** Menu pil melayang (laptop / layar lebar). */
+const desktopLinks: NavLink[] = [
   { href: "/", label: "Beranda", Icon: Home },
   { href: "/#informasi", label: "Informasi", Icon: Info },
   { href: "/#tentang", label: "Tentang", Icon: Landmark },
@@ -32,139 +31,113 @@ const links: NavLink[] = [
   { href: "/#hubungi-kami", label: "Hubungi Kami", Icon: Phone },
 ];
 
-/** Menu tambahan yang hanya tampil di panel mobile. */
-const mobileExtraLinks: NavLink[] = [
-  { href: "/#alur", label: "Tahapan" },
-  { href: "/rekap-kw", label: "Rekapitulasi KW" },
-  { href: "/#hubungi-kami", label: "Hubungi Kami" },
+/** Tab utama di bottom bar (HP). Formulir di tengah sebagai aksi utama. */
+const tabLinks: TabLink[] = [
+  { href: "/", label: "Beranda", Icon: Home },
+  { href: "/pencarian", label: "Pencarian", Icon: Search },
+  { href: "/form", label: "Formulir", Icon: FileText, primary: true },
+  { href: "/rekap-kw", label: "Rekap KW", Icon: ClipboardList },
 ];
 
-/** Harus sama dengan breakpoint navigasi desktop di globals.css. */
+/** Sisa menu yang dibuka lewat tab "Lainnya". */
+const moreLinks: NavLink[] = [
+  { href: "/#informasi", label: "Informasi", Icon: Info },
+  { href: "/#tentang", label: "Tentang", Icon: Landmark },
+  { href: "/#inovasi", label: "Inovasi", Icon: Lightbulb },
+  { href: "/#alur", label: "Tahapan", Icon: ListOrdered },
+  { href: "/#hubungi-kami", label: "Hubungi Kami", Icon: Phone },
+];
+
+/** Titik pindah antara pil desktop dan bottom tab bar. Harus sama dengan breakpoint di globals.css. */
 const DESKTOP_QUERY = "(min-width: 1080px)";
 
 export default function PublicNavbar() {
-  const [open, setOpen] = useState(false);
+  const pathname = usePathname() ?? "";
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") setMoreOpen(false);
     }
-
     const media = window.matchMedia(DESKTOP_QUERY);
-
     function onMediaChange() {
-      if (media.matches) setOpen(false);
+      if (media.matches) setMoreOpen(false);
     }
-
     document.addEventListener("keydown", onKeyDown);
     media.addEventListener("change", onMediaChange);
-
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       media.removeEventListener("change", onMediaChange);
     };
   }, []);
 
-  const closeMobile = () => setOpen(false);
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
+
+  const closeMore = () => setMoreOpen(false);
 
   return (
-    <header className="public-header">
-      <div className="public-header-inner">
-        <Link
-          href="/"
-          className="brand"
-          aria-label="SIMPATI Bitung - Beranda"
-          onClick={closeMobile}
-        >
-          <span className="brand-logo-wrap">
-            <img
-              src="/logo-simpati-bpn.png"
-              alt="Logo ATR/BPN"
-              className="brand-logo"
-              width={48}
-              height={48}
-            />
-          </span>
-          <span className="brand-copy">
-            <strong>SIMPATI BITUNG</strong>
-            <small>
-              Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung
-            </small>
-          </span>
-        </Link>
-
-        <nav className="desktop-nav" aria-label="Navigasi utama">
-          {links.map(({ href, label, Icon }) => (
-            <Link href={href} key={href}>
-              {Icon ? (
-                <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
-              ) : null}
-              <span>{label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="header-actions">
-          <Link className="btn small header-cta" href="/form">
-            Formulir SIMPATI <ArrowRight size={15} />
+    <>
+      <header className="public-header">
+        <div className="public-header-inner">
+          <Link href="/" className="brand" aria-label="SIMPATI Bitung - Beranda" onClick={closeMore}>
+            <span className="brand-logo-wrap"><img src="/logo-simpati-bpn.png" alt="Logo ATR/BPN" className="brand-logo" width={48} height={48} /></span>
+            <span className="brand-copy"><strong>SIMPATI BITUNG</strong><small>Sinergi Masyarakat untuk Pemetaan Partisipatif Kota Bitung</small></span>
           </Link>
 
-          <button
-            type="button"
-            className="mobile-menu-toggle"
-            aria-label={open ? "Tutup menu" : "Buka menu"}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
-      </div>
-
-      <nav className="mobile-tab-bar" aria-label="Navigasi bawah">
-        <Link href="/" className="mobile-tab-link" onClick={closeMobile}>
-          <Home size={19} strokeWidth={1.9} /><span>Beranda</span>
-        </Link>
-        <Link href="/#informasi" className="mobile-tab-link" onClick={closeMobile}>
-          <Info size={19} strokeWidth={1.9} /><span>Informasi</span>
-        </Link>
-        <Link href="/pencarian" className="mobile-tab-link" onClick={closeMobile}>
-          <Search size={19} strokeWidth={1.9} /><span>Cari Bidang</span>
-        </Link>
-        <Link href="/rekap-kw" className="mobile-tab-link" onClick={closeMobile}>
-          <Map size={19} strokeWidth={1.9} /><span>Rekap KW</span>
-        </Link>
-        <Link href="/form" className="mobile-tab-link mobile-tab-primary" onClick={closeMobile}>
-          <FileText size={19} strokeWidth={1.9} /><span>Formulir</span>
-        </Link>
-      </nav>
-
-      {open && (
-        <div className="mobile-nav-panel" id="mobile-nav">
-          <nav className="mobile-nav-scroll" aria-label="Navigasi utama">
-            {[...links, ...mobileExtraLinks].map(({ href, label, Icon }) => (
-              <Link
-                className="mobile-nav-link"
-                href={href}
-                key={href}
-                onClick={closeMobile}
-              >
-                {Icon ? <Icon size={17} aria-hidden="true" /> : null}
+          <nav className="desktop-nav" aria-label="Navigasi utama">
+            {desktopLinks.map(({ href, label, Icon }) => (
+              <Link href={href} key={href} aria-current={pathname === href ? "page" : undefined}>
+                <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
                 <span>{label}</span>
               </Link>
             ))}
-
-            <Link
-              className="mobile-nav-cta"
-              href="/form"
-              onClick={closeMobile}
-            >
-              Formulir SIMPATI <ArrowRight size={16} />
-            </Link>
           </nav>
+
+          <div className="header-actions">
+            <Link className="btn small header-cta" href="/form">Formulir SIMPATI <ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Bottom tab bar & sheet sengaja di luar <header>: backdrop-filter pada header akan merusak position: fixed. */}
+      {moreOpen && <button type="button" className="more-backdrop" aria-label="Tutup menu lainnya" onClick={closeMore} />}
+      {moreOpen && (
+        <div className="more-sheet" id="more-sheet" role="dialog" aria-label="Menu lainnya">
+          {moreLinks.map(({ href, label, Icon }) => (
+            <Link className="more-link" href={href} key={href} onClick={closeMore}>
+              <span className="more-link-icon"><Icon size={18} aria-hidden="true" /></span>
+              <span>{label}</span>
+            </Link>
+          ))}
         </div>
       )}
-    </header>
+
+      <nav className={`tabbar${moreOpen ? " more-open" : ""}`} aria-label="Navigasi bawah">
+        {tabLinks.map(({ href, label, Icon, primary }) => (
+          <Link
+            href={href}
+            key={href}
+            className={`tab-item${primary ? " tab-primary" : ""}`}
+            aria-current={pathname === href ? "page" : undefined}
+            onClick={closeMore}
+          >
+            <span className="tab-icon"><Icon size={primary ? 22 : 21} strokeWidth={primary ? 2.1 : 1.9} aria-hidden="true" /></span>
+            <span>{label}</span>
+          </Link>
+        ))}
+        <button
+          type="button"
+          className={`tab-item${moreOpen ? " is-open" : ""}`}
+          aria-expanded={moreOpen}
+          aria-controls="more-sheet"
+          onClick={() => setMoreOpen((v) => !v)}
+        >
+          <span className="tab-icon"><Ellipsis size={21} strokeWidth={1.9} aria-hidden="true" /></span>
+          <span>Lainnya</span>
+        </button>
+      </nav>
+    </>
   );
 }
