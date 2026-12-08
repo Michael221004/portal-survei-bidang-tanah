@@ -21,6 +21,7 @@ type Parcel = {
 };
 
 const COLUMNS = "id,kecamatan,kelurahan,land_area,measurement_year,kw,first_owner,last_owner";
+const ONLY_GOOGLE_SHEETS_DATA = true;
 const PAGE_SIZE = 30;
 const EXPORT_CHUNK = 1000;
 const MIN_CHARS = 2;
@@ -34,6 +35,10 @@ function fetchRange(term: string, kelurahan: string, from: number, to: number, w
     .from("unmapped_land_parcels")
     .select(COLUMNS, withCount ? { count: "exact" } : undefined)
     .eq("is_mapped", false);
+  // Sementara hanya tampilkan data hasil sinkronisasi Google Sheets (punya nomor_hak).
+  // Data impor Excel lama tetap ada di database tetapi disembunyikan dari publik.
+  // Ubah ke false untuk menampilkan semua data lagi.
+  if (ONLY_GOOGLE_SHEETS_DATA) query = query.not("nomor_hak", "is", null);
   if (kelurahan) query = query.eq("kelurahan", kelurahan);
   if (term) {
     if (/^\d{4}$/.test(term)) query = query.eq("measurement_year", Number(term));
