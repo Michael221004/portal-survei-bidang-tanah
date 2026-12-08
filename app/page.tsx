@@ -13,19 +13,20 @@ async function getStats() {
     return { visitors: 0, submissions: 0, kw456: 0, totalParcels: 0, activeSheets: 0 };
   }
 
-  const [survey, parcels, kwParcels, sheets] = await Promise.all([
+  const [survey, stats] = await Promise.all([
     supabase.rpc("public_survey_stats"),
-    supabase.from("unmapped_land_parcels").select("id", { count: "exact", head: true }),
-    supabase.from("unmapped_land_parcels").select("id", { count: "exact", head: true }).in("kw", [4, 5, 6]),
-    supabase.from("google_sheets_sources").select("id", { count: "exact", head: true }),
+    // RPC ini hanya mengembalikan angka agregat. Tabel sumber spreadsheet
+    // tetap tertutup dari akses publik oleh RLS.
+    supabase.rpc("public_simpati_home_stats"),
   ]);
 
+  const totals = stats.data?.[0];
   return {
     visitors: Number(survey.data?.[0]?.visitor_count || 0),
     submissions: Number(survey.data?.[0]?.submission_count || 0),
-    totalParcels: parcels.error ? 0 : Number(parcels.count || 0),
-    kw456: kwParcels.error ? 0 : Number(kwParcels.count || 0),
-    activeSheets: sheets.error ? 0 : Number(sheets.count || 0),
+    totalParcels: stats.error ? 0 : Number(totals?.total_parcels || 0),
+    kw456: stats.error ? 0 : Number(totals?.kw456 || 0),
+    activeSheets: stats.error ? 0 : Number(totals?.active_sheets || 0),
   };
 }
 
