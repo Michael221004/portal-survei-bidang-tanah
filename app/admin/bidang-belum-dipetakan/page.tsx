@@ -148,6 +148,9 @@ export default function AdminUnmappedParcelsPage() {
   const [sheetUrl, setSheetUrl] = useState("");
   const [sheetSaving, setSheetSaving] = useState(false);
   const [sheetStatus, setSheetStatus] = useState("");
+  const [csvUrl, setCsvUrl] = useState("");
+  const [csvTesting, setCsvTesting] = useState(false);
+  const [csvResult, setCsvResult] = useState<any>(null);
   const detailKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === detailKecamatan)?.kelurahan ?? [], [detailKecamatan]);
 
   const kelurahanOptions = useMemo(
@@ -205,6 +208,22 @@ export default function AdminUnmappedParcelsPage() {
         else if (data?.spreadsheet_url) setSheetUrl(data.spreadsheet_url);
       });
   }, [authorized, loadRows]);
+
+  async function testCsvConnection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCsvTesting(true); setCsvResult(null);
+    try {
+      const response = await fetch("/api/google-sheets/test", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: csvUrl.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Uji koneksi gagal.");
+      setCsvResult(result);
+    } catch (e) {
+      setCsvResult({ error: e instanceof Error ? e.message : "Uji koneksi gagal." });
+    } finally { setCsvTesting(false); }
+  }
 
   async function saveSpreadsheetLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -643,8 +662,25 @@ export default function AdminUnmappedParcelsPage() {
               {sheetUrl && <a className="btn secondary" href={sheetUrl} target="_blank" rel="noreferrer">Buka Google Sheets</a>}
             </div>
           </form>
-          <p className="parcel-admin-help">Gunakan link Google Sheets yang berisi data bidang tanah. Akun/server integrasi harus diberi akses membaca spreadsheet. Penyimpanan link ini belum menjalankan sinkronisasi; konektor pembaca Google Sheets dan pemetaan kolom akan diaktifkan pada tahap integrasi berikutnya.</p>
+          <p className="parcel-admin-help">Bagian ini menyimpan alamat spreadsheet utama. Untuk menguji pembacaan data, publikasikan tab kelurahan sebagai CSV lalu tempel URL CSV pada pengujian di bawah.</p>
           {sheetStatus && <div className="parcel-admin-alert">{sheetStatus}</div>}
+          <div className="parcel-admin-card-title" style={{ marginTop: 22 }}><div><h2>Uji koneksi CSV per kelurahan</h2><p>Uji satu tab terlebih dahulu. Setiap kelurahan tetap menggunakan tab dan URL CSV masing-masing.</p></div></div>
+          <form className="parcel-admin-form" onSubmit={testCsvConnection}>
+            <label style={{ gridColumn: "1 / -1" }}>URL CSV hasil Publish to web
+              <input type="url" required value={csvUrl} onChange={(e) => setCsvUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
+            </label>
+            <div className="parcel-import-actions" style={{ gridColumn: "1 / -1" }}>
+              <button className="btn" type="submit" disabled={csvTesting || !csvUrl.trim()}>{csvTesting ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} {csvTesting ? "Menguji koneksi…" : "Uji koneksi CSV"}</button>
+            </div>
+          </form>
+          {csvResult?.error && <div className="parcel-admin-alert">Koneksi gagal: {csvResult.error}</div>}
+          {csvResult?.success && <div className="parcel-admin-alert" style={{ borderColor: "#65a30d" }}>
+            <b>{csvResult.message}</b><p>Baris data terbaca: {Number(csvResult.rowCountPreview).toLocaleString("id-ID")}</p>
+            <p>Header ditemukan: {csvResult.headers.join(", ") || "—"}</p>
+            <p>Kolom yang dikenali: {csvResult.recognizedColumns.join(", ") || "Belum ada kolom standar yang dikenali"}</p>
+            <p><b>Contoh isi baris pertama:</b> {csvResult.preview?.[0]?.join(" | ") || "Tidak ada baris contoh"}</p>
+            <small>Ini baru membuktikan SIMPATI dapat membaca CSV. Data belum diimpor atau disinkronkan ke Supabase.</small>
+          </div>}
         </section>
 
         <section className="parcel-admin-card">
