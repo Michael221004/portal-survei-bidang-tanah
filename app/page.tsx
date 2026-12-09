@@ -82,12 +82,12 @@ const tools = [
 ] as const;
 
 const milestones = [
-  ["01", "Persiapan dan klasterisasi data", "Minggu 1–2", "Koordinasi dengan mentor (Kepala Kantor), pembentukan Tim Efektif (SK Kepala Kantor), serta ekstraksi dan klasterisasi basis data KW 456 dari KKP per kelurahan."],
-  ["02", "Pembangunan platform digital", "Minggu 3–4", "Perancangan E-Form, Barcode/QR, Google Spreadsheets, dan WhatsApp, serta uji coba alur berbagi data dan notifikasi."],
-  ["03", "Pelatihan internal dan sosialisasi", "Minggu 5", "Pelatihan internal pegawai dan sosialisasi ke kelurahan, perangkat lingkungan, tokoh, serta masyarakat."],
-  ["04", "Pemetaan partisipatif dan optimalisasi data", "Minggu 6–7", "Pengumpulan data lapangan via E-Form/QR, optimalisasi data tekstual dan spasial dengan pendampingan masyarakat/kelurahan, serta validasi dan integrasi ke basis data."],
-  ["05", "Tindak lanjut Daftar K4.2", "Minggu 8", "Identifikasi data belum valid, pembahasan dan kesepakatan dengan pemerintah setempat, serta penonaktifan sementara pada KKP sesuai ketentuan."],
-  ["06", "Monitoring, evaluasi, dan pelaporan", "Pasca-implementasi", "Monitoring capaian melalui dashboard, evaluasi dan survei kepuasan, serta penyusunan laporan."],
+  ["01", "Persiapan dan klasterisasi data", "Pembentukan Tim Efektif serta ekstraksi dan klasterisasi basis data KW 456 dari KKP berdasarkan kelurahan."],
+  ["02", "Pembangunan platform digital", "Perancangan E-Form, Barcode/QR, Google Spreadsheets, dan WhatsApp, serta uji coba alur berbagi data dan notifikasi."],
+  ["03", "Pelatihan internal dan sosialisasi", "Pelatihan internal pegawai dan sosialisasi kepada pemerintah kelurahan, perangkat lingkungan, tokoh masyarakat, serta masyarakat."],
+  ["04", "Pemetaan partisipatif dan optimalisasi data", "Pengumpulan data lapangan melalui E-Form/QR, optimalisasi data tekstual dan spasial dengan pendampingan masyarakat/kelurahan, serta validasi dan integrasi ke basis data."],
+  ["05", "Tindak lanjut Daftar K4.2", "Identifikasi data yang belum valid, pembahasan dan kesepakatan dengan pemerintah setempat, serta penonaktifan sementara pada KKP sesuai ketentuan."],
+  ["06", "Monitoring, evaluasi, dan pelaporan", "Monitoring capaian melalui dashboard, evaluasi dan survei kepuasan, serta penyusunan laporan."],
 ] as const;
 
 const targets = [
@@ -215,7 +215,7 @@ export default async function Home() {
                 Kegiatan ini berkaitan dengan tugas dan fungsi Kantor Pertanahan dalam Pasal 21 Peraturan Menteri ATR/Kepala BPN Nomor 17 Tahun 2020, khususnya survei dan pemetaan serta modernisasi pelayanan pertanahan berbasis elektronik, dan berada dalam lingkup tugas Seksi Survei dan Pemetaan.
               </p>
               <p>
-                SIMPATI BITUNG merupakan adopsi dan adaptasi praktik baik dari studi lapangan di Kantor Pertanahan Kabupaten Jember, yang menunjukkan bahwa peningkatan kualitas data ditentukan juga oleh keterlibatan pemerintah kelurahan, masyarakat, dan pemangku kepentingan lainnya.
+                SIMPATI BITUNG diharapkan dapat menjadi inovasi dalam meningkatkan kualitas data pertanahan di Kota Bitung. Keberhasilan program ini tidak hanya ditentukan oleh pemanfaatan teknologi dan pengelolaan data, tetapi juga oleh keterlibatan aktif pemerintah kelurahan, masyarakat, serta seluruh pemangku kepentingan. Melalui kolaborasi tersebut, proses pemutakhiran dan pemetaan bidang tanah diharapkan menjadi lebih akurat, partisipatif, dan berkelanjutan.
               </p>
             </div>
           </div>
@@ -295,10 +295,10 @@ export default async function Home() {
             </div>
             <div className="split-body">
               <ol className="milestone-list">
-                {milestones.map(([number, title, time, description]) => (
+                {milestones.map(([number, title, description]) => (
                   <li className="milestone-row" key={number}>
                     <span className="milestone-number" aria-hidden="true">{number}</span>
-                    <div className="milestone-title"><h3>{title}</h3><span>{time}</span></div>
+                    <div className="milestone-title"><h3>{title}</h3></div>
                     <p>{description}</p>
                   </li>
                 ))}
