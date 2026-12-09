@@ -40,8 +40,7 @@ function fetchRange(term: string, kelurahan: string, from: number, to: number, w
   // Ubah ke false untuk menampilkan semua data lagi.
   if (ONLY_GOOGLE_SHEETS_DATA) query = query.not("nomor_hak", "is", null);
   if (kelurahan) query = query.eq("kelurahan", kelurahan);
-  // Pencarian publik hanya menampilkan KW 4, 5, dan 6.
-  // Ekspor per kelurahan tetap memuat seluruh KW sesuai fungsi unduh yang sudah ada.
+  // Pencarian publik dan ekspor per kelurahan hanya menampilkan KW 4, 5, dan 6.
   if (publicSearch) query = query.in("kw", [4, 5, 6]);
   if (term) {
     // Setiap kata harus cocok di nama pemilik pertama atau terakhir.
@@ -185,9 +184,9 @@ function SearchContent() {
     setExporting(true); setError("");
     try {
       const all: Parcel[] = [];
-      // Unduhan selalu memuat seluruh data kelurahan terpilih, tanpa memedulikan kata kunci pencarian.
+      // Unduhan memuat seluruh data KW 4, 5, dan 6 di kelurahan terpilih, tanpa memedulikan kata kunci pencarian.
       for (let from = 0; ; from += EXPORT_CHUNK) {
-        const { data, error: queryError } = await fetchRange("", kelurahan, from, from + EXPORT_CHUNK - 1, false);
+        const { data, error: queryError } = await fetchRange("", kelurahan, from, from + EXPORT_CHUNK - 1, false, true);
         if (queryError) throw new Error(queryError.message);
         const chunk = (data ?? []) as unknown as Parcel[];
         all.push(...chunk);
@@ -267,7 +266,7 @@ function SearchContent() {
             {exporting ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />} Unduh tabel
           </button>
         </div>
-        <p className="cari-hint">{kelurahan ? `Unduh tabel memuat seluruh data bidang di kelurahan ${kelurahan}, bukan hanya hasil pencarian.` : "Pilih kelurahan untuk mengaktifkan tombol Unduh tabel."}</p>
+        <p className="cari-hint">{kelurahan ? `Unduh tabel memuat seluruh data KW 4, 5, dan 6 di kelurahan ${kelurahan}, bukan hanya hasil pencarian.` : "Pilih kelurahan untuk mengunduh data KW 4, 5, dan 6 dalam format Excel."}</p>
       </section>
 
       {error && <div className="unmapped-alert cari-alert">{error}</div>}
