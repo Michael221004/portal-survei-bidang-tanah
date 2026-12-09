@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import ExcelJS from "exceljs";
 import {
@@ -174,6 +174,10 @@ export default function AdminUnmappedParcelsPage() {
   const [sourceError, setSourceError] = useState("");
   const newKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === newKecamatan)?.kelurahan ?? [], [newKecamatan]);
   const detailKelurahanOptions = useMemo(() => wilayahBitung.find((w) => w.kecamatan === detailKecamatan)?.kelurahan ?? [], [detailKecamatan]);
+  const sortedSources = useMemo(() => [...sources].sort((a, b) =>
+    a.kecamatan.localeCompare(b.kecamatan, "id", { sensitivity: "base" }) ||
+    a.kelurahan.localeCompare(b.kelurahan, "id", { sensitivity: "base" })
+  ), [sources]);
 
   const kelurahanOptions = useMemo(
     () => wilayahBitung.find((w) => w.kecamatan === form.kecamatan)?.kelurahan ?? [],
@@ -829,9 +833,15 @@ export default function AdminUnmappedParcelsPage() {
             <p className="parcel-admin-help">Belum ada sumber. Tambahkan link spreadsheet beserta kelurahannya di atas.</p>
           ) : (
             <div className="parcel-admin-table-wrap"><table className="parcel-admin-table"><thead><tr><th>Kecamatan / Kelurahan</th><th>Spreadsheet</th><th>Sinkronisasi terakhir</th><th>Aksi</th></tr></thead><tbody>
-              {sources.map((s) => (
+              {sortedSources.map((s, index) => (
+                <Fragment key={s.id}>
+                  {(index === 0 || sortedSources[index - 1].kecamatan.localeCompare(s.kecamatan, "id", { sensitivity: "base" }) !== 0) && (
+                    <tr key={`kecamatan-${s.kecamatan}`} className="parcel-source-district-row">
+                      <td colSpan={4} style={{ background: "var(--paper-2)", color: "var(--navy)", fontWeight: 700, padding: "9px 12px", borderTop: "1px solid var(--line-strong)" }}>Kecamatan {s.kecamatan}</td>
+                    </tr>
+                  )}
                 <tr key={s.id}>
-                  <td><b>{s.kelurahan}</b><small>{s.kecamatan}</small></td>
+                  <td><b>{s.kelurahan}</b></td>
                   <td><a href={s.spreadsheet_url} target="_blank" rel="noreferrer noopener">Buka sheet</a></td>
                   <td>{s.last_synced_at
                     ? <><b>{formatTime(s.last_synced_at)}</b> ({s.last_sync_source === "cron" ? "terjadwal" : "tombol admin"}) — {s.last_sync_status === "success" ? "berhasil" : "gagal"}<small>{s.last_sync_message}</small></>
@@ -842,6 +852,7 @@ export default function AdminUnmappedParcelsPage() {
                     <button title="Hapus sumber dan datanya" className="danger" disabled={!!sourceBusy} onClick={() => removeSource(s)}><Trash2 size={15} /></button>
                   </div></td>
                 </tr>
+                </Fragment>
               ))}
             </tbody></table></div>
           )}
