@@ -562,7 +562,7 @@ export default function AdminPage() {
             </div>
           ) : (
             <div className="tablewrap">
-              <table>
+              <table className="survey-submissions-table">
                 <thead>
                   <tr>
                     <th>Tanggal permohonan</th>
