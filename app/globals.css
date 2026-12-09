@@ -1092,66 +1092,81 @@ a.info-card:hover {
 @media (prefers-reduced-motion: reduce) { .info-card:hover, .hero-menu li a:hover, .desktop-nav > a:hover { transform: none; } }
 
 
-/* Perapian tabel Data Survei Masuk pada dashboard administrator */
-.tablewrap .survey-submissions-table {
-  width: 100%;
-  min-width: 1380px;
-  table-layout: auto;
-  border-collapse: collapse;
+/* Gerak visual beranda: halus, ringan, dan tidak mengganggu keterbacaan. */
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-size: 180% 180%;
+  animation: home-gradient-drift 18s ease-in-out infinite alternate;
 }
-
-.tablewrap .survey-submissions-table th,
-.tablewrap .survey-submissions-table td {
-  padding: 13px 14px;
-  text-align: left;
-  vertical-align: top;
-  line-height: 1.5;
-  overflow-wrap: normal;
-  word-break: normal;
+.home-hero::before,
+.home-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(2px);
 }
-
-.tablewrap .survey-submissions-table th {
-  white-space: nowrap;
-  font-size: 13px;
+.home-hero::before {
+  width: clamp(220px, 35vw, 480px);
+  aspect-ratio: 1;
+  top: -32%;
+  right: -9%;
+  background: radial-gradient(circle, rgba(213, 177, 73, .16) 0%, rgba(213, 177, 73, .045) 42%, transparent 72%);
+  animation: home-orb-float 13s ease-in-out infinite alternate;
 }
-
-.tablewrap .survey-submissions-table th:nth-child(1),
-.tablewrap .survey-submissions-table td:nth-child(1) { width: 145px; white-space: nowrap; }
-.tablewrap .survey-submissions-table th:nth-child(2),
-.tablewrap .survey-submissions-table td:nth-child(2) { width: 190px; min-width: 190px; }
-.tablewrap .survey-submissions-table th:nth-child(3),
-.tablewrap .survey-submissions-table td:nth-child(3) { width: 145px; min-width: 145px; }
-.tablewrap .survey-submissions-table th:nth-child(4),
-.tablewrap .survey-submissions-table td:nth-child(4) { width: 125px; min-width: 125px; }
-.tablewrap .survey-submissions-table th:nth-child(5),
-.tablewrap .survey-submissions-table td:nth-child(5) { width: 135px; min-width: 135px; }
-.tablewrap .survey-submissions-table th:nth-child(6),
-.tablewrap .survey-submissions-table td:nth-child(6) { width: 180px; min-width: 180px; }
-.tablewrap .survey-submissions-table th:nth-child(7),
-.tablewrap .survey-submissions-table td:nth-child(7),
-.tablewrap .survey-submissions-table th:nth-child(8),
-.tablewrap .survey-submissions-table td:nth-child(8),
-.tablewrap .survey-submissions-table th:nth-child(9),
-.tablewrap .survey-submissions-table td:nth-child(9) { width: 125px; min-width: 125px; white-space: nowrap; }
-.tablewrap .survey-submissions-table th:nth-child(10),
-.tablewrap .survey-submissions-table td:nth-child(10) { width: 190px; min-width: 190px; white-space: normal; overflow-wrap: anywhere; }
-
-.tablewrap .survey-submissions-table td a {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-  font-weight: 600;
+.home-hero::after {
+  width: clamp(180px, 26vw, 340px);
+  aspect-ratio: 1;
+  bottom: -48%;
+  left: 26%;
+  background: radial-gradient(circle, rgba(104, 157, 184, .16) 0%, rgba(104, 157, 184, .04) 48%, transparent 72%);
+  animation: home-orb-float 17s ease-in-out infinite alternate-reverse;
 }
-
-.tablewrap .survey-submissions-table .table-subtext {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 12px;
+.home-hero-copy { animation: home-hero-enter .8s cubic-bezier(.2,.7,.2,1) both; }
+.hero-side { animation: home-hero-enter .9s cubic-bezier(.2,.7,.2,1) .12s both; }
+.hero-overline { animation: home-overline-glow 5s ease-in-out 1s infinite; }
+.hero-primary-link { position: relative; overflow: hidden; }
+.hero-primary-link::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -70%;
+  width: 42%;
+  transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+  animation: home-button-shine 7s ease-in-out 2s infinite;
 }
+.hero-focus { transition: transform .35s ease, border-color .35s ease; }
+.hero-focus:hover { transform: translateY(-3px); }
+.hero-menu li a { transition: transform .22s ease, background-color .22s ease, color .22s ease; }
+.hero-menu li a:hover { transform: translateX(5px); }
+.home-motion-item { opacity: 0; transform: translateY(22px); transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1); transition-delay: var(--home-motion-delay, 0ms); }
+.home-motion-item.home-motion-visible { opacity: 1; transform: translateY(0); }
 
-@media (max-width: 700px) {
-  .tablewrap .survey-submissions-table { min-width: 1280px; }
-  .tablewrap .survey-submissions-table th,
-  .tablewrap .survey-submissions-table td { padding: 12px 11px; }
+@keyframes home-gradient-drift {
+  from { background-position: 0% 35%; }
+  to { background-position: 100% 65%; }
+}
+@keyframes home-orb-float {
+  from { transform: translate3d(0, 0, 0) scale(.96); }
+  to { transform: translate3d(-24px, 20px, 0) scale(1.06); }
+}
+@keyframes home-hero-enter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes home-overline-glow {
+  0%, 100% { text-shadow: 0 0 0 rgba(243,213,106,0); }
+  50% { text-shadow: 0 0 13px rgba(243,213,106,.34); }
+}
+@keyframes home-button-shine {
+  0%, 72%, 100% { left: -70%; }
+  88% { left: 130%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero, .home-hero::before, .home-hero::after, .home-hero-copy, .hero-side, .hero-overline, .hero-primary-link::after { animation: none !important; }
+  .home-motion-item { opacity: 1; transform: none; transition: none; }
+  .hero-focus:hover, .hero-menu li a:hover { transform: none; }
 }
