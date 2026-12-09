@@ -32,6 +32,7 @@ export default function FormPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [geotagMethod, setGeotagMethod] = useState<"upload" | "link">("upload");
 
   async function uploadFile(file: File, folder: string) {
     const path = `${folder}/${crypto.randomUUID()}-${cleanFileName(file.name)}`;
@@ -349,37 +350,54 @@ export default function FormPage() {
                   </div>
 
                   <div className="field">
-                    <label htmlFor="geotag_files">
-                      Upload Geotag
-                      <span className="optional">Opsional, bisa beberapa file</span>
+                    <label htmlFor="geotag_method">
+                      Metode Geotag
+                      <span className="optional">Pilih salah satu</span>
                     </label>
-                    <input
-                      id="geotag_files"
-                      name="geotag_files"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png,.webp"
-                      multiple
-                    />
+                    <select
+                      id="geotag_method"
+                      value={geotagMethod}
+                      onChange={(event) => setGeotagMethod(event.target.value as "upload" | "link")}
+                    >
+                      <option value="upload">Upload Geotag</option>
+                      <option value="link">Link Lokasi / Peta (Geotag)</option>
+                    </select>
                   </div>
 
-                  <div className="field">
-                    <label htmlFor="geotag_link">
-                      Link Lokasi / Peta (Geotag)
-                      <span className="optional">Opsional</span>
-                    </label>
-                    <input
-                      id="geotag_link"
-                      name="geotag_link"
-                      type="url"
-                      inputMode="url"
-                      maxLength={500}
-                      placeholder="Tempel link Google Maps, contoh: https://maps.app.goo.gl/..."
-                    />
-                    <small className="field-hint">
-                      Buka Google Maps, tekan dan tahan titik lokasi tanah, pilih
-                      Bagikan, lalu salin dan tempel link-nya di sini.
-                    </small>
-                  </div>
+                  {geotagMethod === "upload" ? (
+                    <div className="field">
+                      <label htmlFor="geotag_files">
+                        Upload Geotag
+                        <span className="optional">Opsional, bisa beberapa file</span>
+                      </label>
+                      <input
+                        id="geotag_files"
+                        name="geotag_files"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        multiple
+                      />
+                    </div>
+                  ) : (
+                    <div className="field">
+                      <label htmlFor="geotag_link">
+                        Link Lokasi / Peta (Geotag)
+                        <span className="optional">Opsional</span>
+                      </label>
+                      <input
+                        id="geotag_link"
+                        name="geotag_link"
+                        type="url"
+                        inputMode="url"
+                        maxLength={500}
+                        placeholder="Tempel link Google Maps, contoh: https://maps.app.goo.gl/..."
+                      />
+                      <small className="field-hint">
+                        Buka Google Maps, tekan dan tahan titik lokasi tanah, pilih
+                        Bagikan, lalu salin dan tempel link-nya di sini.
+                      </small>
+                    </div>
+                  )}
 
                   <div className="field">
                     <label htmlFor="application_file">
