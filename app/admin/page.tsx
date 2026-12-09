@@ -25,16 +25,21 @@ import { supabase, isConfigured } from "@/lib/supabase";
 type Submission = {
   id: string;
   created_at: string;
+  application_date: string | null;
   respondent_name: string;
   phone: string | null;
-  address: string;
-  land_address: string;
-  land_use: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  land_area: number | null;
+  certificate_number: string | null;
+  district: string | null;
+  village: string | null;
+  purpose: string | null;
   notes: string | null;
-  geotag_link?: string | null;
+  geotag_link: string | null;
+  certificate_file_url: string | null;
+  geotag_file_url: string | null;
+  application_file_url: string | null;
+  certificate_download_url?: string | null;
+  geotag_download_urls?: string[];
+  application_download_url?: string | null;
 };
 
 const upcoming = [
@@ -77,7 +82,42 @@ export default function AdminPage() {
         return;
       }
 
-      setRows((submissionData ?? []) as Submission[]);
+      const submissions = (submissionData ?? []) as Submission[];
+      const withDocumentLinks = await Promise.all(submissions.map(async (row) => {
+        const signFile = async (path: string | null | undefined) => {
+          if (!path) return null;
+          if (/^https?:\/\//i.test(path)) return path;
+          const { data, error } = await supabase.storage.from("survey-documents").createSignedUrl(path, 60 * 60);
+          if (error) {
+            console.warn("Gagal membuat tautan dokumen:", error.message);
+            return null;
+          }
+          return data.signedUrl;
+        };
+
+        let geotagPaths: string[] = [];
+        if (row.geotag_file_url) {
+          try {
+            const parsed = JSON.parse(row.geotag_file_url);
+            geotagPaths = Array.isArray(parsed) ? parsed : [row.geotag_file_url];
+          } catch {
+            geotagPaths = [row.geotag_file_url];
+          }
+        }
+
+        const [certificateDownloadUrl, applicationDownloadUrl, ...geotagDownloadUrls] = await Promise.all([
+          signFile(row.certificate_file_url),
+          signFile(row.application_file_url),
+          ...geotagPaths.map((path) => signFile(path)),
+        ]);
+        return {
+          ...row,
+          certificate_download_url: certificateDownloadUrl,
+          application_download_url: applicationDownloadUrl,
+          geotag_download_urls: geotagDownloadUrls.filter((url): url is string => Boolean(url)),
+        };
+      }));
+      setRows(withDocumentLinks);
 
       if (statError) {
         console.error("Gagal memuat statistik:", statError.message);
@@ -134,9 +174,12 @@ export default function AdminPage() {
     return rows.filter((row) =>
       [
         row.respondent_name,
-        row.address,
-        row.land_address,
         row.phone ?? "",
+        row.certificate_number ?? "",
+        row.district ?? "",
+        row.village ?? "",
+        row.purpose ?? "",
+        row.notes ?? "",
       ]
         .join(" ")
         .toLowerCase()
@@ -177,26 +220,30 @@ export default function AdminPage() {
     const sheet = workbook.addWorksheet("Data Survei");
 
     sheet.columns = [
-      { header: "ID", key: "id", width: 38 },
-      { header: "Tanggal Pengiriman", key: "created_at", width: 22 },
-      { header: "Nama Responden", key: "respondent_name", width: 25 },
-      { header: "Telepon", key: "phone", width: 18 },
-      { header: "Alamat Domisili", key: "address", width: 35 },
-      { header: "Lokasi Bidang Tanah", key: "land_address", width: 40 },
-      { header: "Penggunaan Tanah", key: "land_use", width: 22 },
-      { header: "Luas (m²)", key: "land_area", width: 15 },
-      { header: "Lintang", key: "latitude", width: 16 },
-      { header: "Bujur", key: "longitude", width: 16 },
-      { header: "Keterangan", key: "notes", width: 35 },
-      { header: "Link Geotag", key: "geotag_link", width: 45 },
+      { header: "Tanggal permohonan", key: "application_date", width: 20 },
+      { header: "Tanggal pengiriman", key: "created_at", width: 22 },
+      { header: "Nama pemohon", key: "respondent_name", width: 25 },
+      { header: "Nomor telepon/WA", key: "phone", width: 20 },
+      { header: "Nomor sertipikat", key: "certificate_number", width: 22 },
+      { header: "Kecamatan", key: "district", width: 20 },
+      { header: "Kelurahan", key: "village", width: 22 },
+      { header: "Untuk kepentingan", key: "purpose", width: 36 },
+      { header: "Metode geotag", key: "geotag_method", width: 20 },
+      { header: "Link geotag", key: "geotag_link", width: 48 },
+      { header: "Dokumen sertipikat", key: "certificate_file_url", width: 36 },
+      { header: "File geotag", key: "geotag_file_url", width: 42 },
+      { header: "Dokumen permohonan", key: "application_file_url", width: 36 },
+      { header: "Keterangan", key: "notes", width: 40 },
     ];
-
-    filtered.forEach((row) => {
-      sheet.addRow({
-        ...row,
-        created_at: new Date(row.created_at).toLocaleString("id-ID"),
-      });
-    });
+    filtered.forEach((row) => sheet.addRow({
+      ...row,
+      application_date: row.application_date || "-",
+      created_at: new Date(row.created_at).toLocaleString("id-ID"),
+      geotag_method: row.geotag_link ? "Link lokasi/peta" : row.geotag_file_url ? "Upload geotag" : "Tidak diisi",
+      geotag_file_url: row.geotag_file_url || "-",
+      certificate_file_url: row.certificate_file_url || "-",
+      application_file_url: row.application_file_url || "-",
+    }));
 
     sheet.getRow(1).font = {
       bold: true,
@@ -210,7 +257,7 @@ export default function AdminPage() {
     };
 
     sheet.views = [{ state: "frozen", ySplit: 1 }];
-    sheet.autoFilter = { from: "A1", to: "L1" };
+    sheet.autoFilter = { from: "A1", to: "N1" };
 
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], {
@@ -518,42 +565,42 @@ export default function AdminPage() {
               <table>
                 <thead>
                   <tr>
-                    <th>Tanggal</th>
-                    <th>Nama responden</th>
-                    <th>Lokasi bidang tanah</th>
-                    <th>Penggunaan</th>
-                    <th>Luas (m²)</th>
-                    <th>Koordinat</th>
-                    <th>Link peta</th>
+                    <th>Tanggal permohonan</th>
+                    <th>Nama pemohon</th>
+                    <th>Nomor sertipikat</th>
+                    <th>Kecamatan</th>
+                    <th>Kelurahan</th>
+                    <th>Untuk kepentingan</th>
+                    <th>Dokumen sertipikat</th>
+                    <th>Dokumen geotag</th>
+                    <th>Dokumen permohonan</th>
+                    <th>Keterangan</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        {new Date(row.created_at).toLocaleDateString("id-ID")}
+                        {row.application_date
+                          ? new Date(`${row.application_date}T00:00:00`).toLocaleDateString("id-ID")
+                          : new Date(row.created_at).toLocaleDateString("id-ID")}
+                        <small className="table-subtext">Dikirim: {new Date(row.created_at).toLocaleDateString("id-ID")}</small>
                       </td>
-                      <td>
-                        <strong>{row.respondent_name}</strong>
-                        <small className="table-subtext">
-                          {row.phone || "Nomor tidak dicantumkan"}
-                        </small>
-                      </td>
-                      <td>{row.land_address}</td>
-                      <td>{row.land_use || "-"}</td>
-                      <td>{row.land_area ?? "-"}</td>
-                      <td className="coordinate-cell">
-                        {row.latitude ?? "-"}, {row.longitude ?? "-"}
-                      </td>
+                      <td><strong>{row.respondent_name}</strong><small className="table-subtext">{row.phone || "-"}</small></td>
+                      <td>{row.certificate_number || "-"}</td>
+                      <td>{row.district || "-"}</td>
+                      <td>{row.village || "-"}</td>
+                      <td>{row.purpose || "-"}</td>
+                      <td>{row.certificate_download_url ? <a href={row.certificate_download_url} target="_blank" rel="noreferrer noopener">Lihat file</a> : "-"}</td>
                       <td>
                         {row.geotag_link ? (
-                          <a href={row.geotag_link} target="_blank" rel="noreferrer noopener">
-                            Buka peta
-                          </a>
-                        ) : (
-                          "-"
-                        )}
+                          <a href={row.geotag_link} target="_blank" rel="noreferrer noopener">Buka peta</a>
+                        ) : row.geotag_download_urls?.length ? (
+                          <div className="document-links">{row.geotag_download_urls.map((url, index) => <a key={`${row.id}-geotag-${index}`} href={url} target="_blank" rel="noreferrer noopener">File {index + 1}</a>)}</div>
+                        ) : "-"}
                       </td>
+                      <td>{row.application_download_url ? <a href={row.application_download_url} target="_blank" rel="noreferrer noopener">Lihat file</a> : "-"}</td>
+                      <td>{row.notes || "-"}</td>
                     </tr>
                   ))}
                 </tbody>
