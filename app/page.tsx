@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 async function getStats() {
   if (!isConfigured) {
-    return { visitors: 0, submissions: 0, kw456: 0, totalParcels: 0, activeSheets: 0 };
+    return { visitors: 0, submissions: 0, kw456: 0, totalParcels: 0, totalDistricts: 0 };
   }
 
   const [survey, stats] = await Promise.all([
@@ -27,7 +27,7 @@ async function getStats() {
     submissions: Number(survey.data?.[0]?.submission_count || 0),
     totalParcels: stats.error ? 0 : Number(totals?.total_parcels || 0),
     kw456: stats.error ? 0 : Number(totals?.kw456 || 0),
-    activeSheets: stats.error ? 0 : Number(totals?.active_sheets || 0),
+    totalDistricts: stats.error ? 0 : Number(totals?.total_districts || 0),
   };
 }
 
@@ -113,7 +113,7 @@ function makeKwFacts(stats: Awaited<ReturnType<typeof getStats>>) {
   return [
     [stats.kw456.toLocaleString("id-ID"), "Bidang berkategori KW 4, 5, dan 6", "Berdasarkan data yang tersimpan saat ini"],
     [stats.totalParcels.toLocaleString("id-ID"), "Total bidang dalam data SIMPATI", "Mengikuti data yang masuk dari spreadsheet dan pengelolaan admin"],
-    [stats.activeSheets.toLocaleString("id-ID"), "Sumber Google Sheets terdaftar", "Spreadsheet yang terhubung dengan SIMPATI"],
+    [stats.totalDistricts.toLocaleString("id-ID"), "Total kecamatan terdata", "Kecamatan yang memiliki data bidang tanah di SIMPATI"],
   ] as const;
 }
 
