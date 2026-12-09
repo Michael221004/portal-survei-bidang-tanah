@@ -99,7 +99,7 @@ const targets = [
 const stakeholders = [
   ["Masyarakat (pemegang hak)", "Menunjukkan letak dan batas bidang tanah serta mengisi data melalui E-Form/QR."],
   ["Pemerintah kelurahan/kecamatan", "Menjadi saksi atau validator data dan fasilitator pemetaan partisipatif."],
-  ["Pemerintah Kota Bitung/Diskominfo", "Memberikan dukungan kebijakan dan teknologi."],
+  ["Pemerintah Kota Bitung", "Memberikan dukungan kebijakan dan teknologi."],
   ["Tim Kantor Pertanahan", "Koordinator Survei dan Pemetaan (plotting dan validasi data spasial), Koordinator Penetapan Hak dan Pendaftaran (data yuridis dan Daftar K4.2), Tim IT/Admin (platform digital dan integrasi KKP), serta Layanan Pengaduan/CS (tindak lanjut masukan masyarakat)."],
 ] as const;
 
