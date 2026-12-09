@@ -1090,3 +1090,68 @@ a.info-card:hover {
 .info-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
 .contact-detail:hover { background: rgba(255,255,255,.55); }
 @media (prefers-reduced-motion: reduce) { .info-card:hover, .hero-menu li a:hover, .desktop-nav > a:hover { transform: none; } }
+
+
+/* Perapian tabel Data Survei Masuk pada dashboard administrator */
+.tablewrap .survey-submissions-table {
+  width: 100%;
+  min-width: 1380px;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+
+.tablewrap .survey-submissions-table th,
+.tablewrap .survey-submissions-table td {
+  padding: 13px 14px;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.5;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.tablewrap .survey-submissions-table th {
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.tablewrap .survey-submissions-table th:nth-child(1),
+.tablewrap .survey-submissions-table td:nth-child(1) { width: 145px; white-space: nowrap; }
+.tablewrap .survey-submissions-table th:nth-child(2),
+.tablewrap .survey-submissions-table td:nth-child(2) { width: 190px; min-width: 190px; }
+.tablewrap .survey-submissions-table th:nth-child(3),
+.tablewrap .survey-submissions-table td:nth-child(3) { width: 145px; min-width: 145px; }
+.tablewrap .survey-submissions-table th:nth-child(4),
+.tablewrap .survey-submissions-table td:nth-child(4) { width: 125px; min-width: 125px; }
+.tablewrap .survey-submissions-table th:nth-child(5),
+.tablewrap .survey-submissions-table td:nth-child(5) { width: 135px; min-width: 135px; }
+.tablewrap .survey-submissions-table th:nth-child(6),
+.tablewrap .survey-submissions-table td:nth-child(6) { width: 180px; min-width: 180px; }
+.tablewrap .survey-submissions-table th:nth-child(7),
+.tablewrap .survey-submissions-table td:nth-child(7),
+.tablewrap .survey-submissions-table th:nth-child(8),
+.tablewrap .survey-submissions-table td:nth-child(8),
+.tablewrap .survey-submissions-table th:nth-child(9),
+.tablewrap .survey-submissions-table td:nth-child(9) { width: 125px; min-width: 125px; white-space: nowrap; }
+.tablewrap .survey-submissions-table th:nth-child(10),
+.tablewrap .survey-submissions-table td:nth-child(10) { width: 190px; min-width: 190px; white-space: normal; overflow-wrap: anywhere; }
+
+.tablewrap .survey-submissions-table td a {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.tablewrap .survey-submissions-table .table-subtext {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .tablewrap .survey-submissions-table { min-width: 1280px; }
+  .tablewrap .survey-submissions-table th,
+  .tablewrap .survey-submissions-table td { padding: 12px 11px; }
+}
