@@ -21,12 +21,12 @@ export const informasiItems: InformasiItem[] = [
   {
     id: "panduan-formulir",
     category: "Panduan",
-    title: "Cara mengisi Formulir SIMPATI",
-    summary: "Siapkan data pemohon, lokasi bidang tanah, dan dokumen pendukung sebelum mengisi formulir.",
+    title: "Video Cara Mengisi Formulir",
+    summary: "Tonton panduan pengisian formulir SIMPATI melalui video.",
     image: "/informasi/formulir-simpati.webp",
-    imageAlt: "Petugas menunjukkan Formulir Pengisian Bidang Tanah SIMPATI Bitung",
+    imageAlt: "Video panduan pengisian formulir SIMPATI",
     fit: "contain",
-    href: "/form",
+    href: "/cara-mengisi-formulir",
   },
   {
     id: "cari-bidang",

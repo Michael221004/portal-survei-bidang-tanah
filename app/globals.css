@@ -743,7 +743,7 @@ a.info-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(21
 .hero-focus-key { display: flex; flex-direction: column; gap: 1px; font-size: clamp(25px, 2.4vw, 32px); line-height: 1.04; letter-spacing: -.035em; }
 .hero-focus-key span { display: block; }
 
-/* Halaman testimoni dan dokumentasi */
+/* Halaman testimoni */
 .testimoni-page { min-height: calc(100vh - var(--header-h)); padding: 32px 0 72px; background: var(--paper); }
 .testimoni-container { max-width: 1040px; }
 .testimoni-back { display: inline-flex; align-items: center; gap: 8px; color: var(--brick); font-size: 14px; font-weight: 600; }

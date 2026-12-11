@@ -121,7 +121,7 @@ const portalMenu = [
   { href: "/form", icon: FileText, title: "Formulir SIMPATI", text: "Sampaikan informasi letak dan data bidang tanah." },
   { href: "/pencarian", icon: Search, title: "Pencarian Bidang", text: "Cari bidang tanah belum terpetakan dan unduh tabelnya." },
   { href: "/pencarian?tab=kw", icon: BarChart3, title: "Rekapitulasi KW", text: "Jumlah data KW 4, 5, dan 6 per kecamatan." },
-  { href: "/testimoni", icon: Images, title: "Testimoni dan Dokumentasi", text: "Lihat dokumentasi kegiatan dan testimoni SIMPATI." },
+  { href: "/testimoni", icon: Images, title: "Testimoni", text: "Lihat pengalaman dan tanggapan mengenai SIMPATI BITUNG." },
   { href: "#informasi", icon: Newspaper, title: "Informasi dan Berita", text: "Panduan layanan dan informasi terbaru." },
   { href: "#tentang", icon: BookOpen, title: "Tentang SIMPATI", text: "Latar belakang, kondisi, dan arah perubahan." },
   { href: "#inovasi", icon: Lightbulb, title: "Terobosan dan Inovasi", text: "Lima komponen utama program." },
