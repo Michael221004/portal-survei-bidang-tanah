@@ -561,7 +561,7 @@ export default function AdminPage() {
               <span>Data yang dikirim masyarakat akan muncul di bagian ini.</span>
             </div>
           ) : (
-            <div className="tablewrap">
+            <div className="tablewrap admin-survey-table-scroll">
               <table className="survey-submissions-table">
                 <thead>
                   <tr>
