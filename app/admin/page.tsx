@@ -17,6 +17,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -58,6 +59,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -211,6 +213,37 @@ export default function AdminPage() {
     setRows([]);
     setMenuOpen(false);
     setMessage("");
+  }
+
+  async function deleteSubmission(row: Submission) {
+    const confirmed = window.confirm(
+      `Hapus data survei atas nama "${row.respondent_name}"?\n\nData yang dihapus tidak dapat dipulihkan.`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(row.id);
+    setMessage("");
+    try {
+      const { data, error } = await supabase
+        .from("survey_submissions")
+        .delete()
+        .eq("id", row.id)
+        .select("id");
+
+      if (error) throw error;
+      if (!data?.length) {
+        throw new Error("Data tidak terhapus. Periksa izin DELETE/RLS untuk akun administrator.");
+      }
+
+      setRows((current) => current.filter((item) => item.id !== row.id));
+      setStats((current) => ({ ...current, submissions: Math.max(0, current.submissions - 1) }));
+      setMessage(`Data survei atas nama ${row.respondent_name} berhasil dihapus.`);
+    } catch (error) {
+      console.error("Gagal menghapus data survei:", error);
+      setMessage(error instanceof Error ? error.message : "Gagal menghapus data survei. Silakan coba lagi.");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   async function exportExcel() {
@@ -575,6 +608,7 @@ export default function AdminPage() {
                     <th>Dokumen geotag</th>
                     <th>Dokumen permohonan</th>
                     <th>Keterangan</th>
+                    <th className="survey-action-heading">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -601,6 +635,19 @@ export default function AdminPage() {
                       </td>
                       <td>{row.application_download_url ? <a href={row.application_download_url} target="_blank" rel="noreferrer noopener">Lihat file</a> : "-"}</td>
                       <td>{row.notes || "-"}</td>
+                      <td className="survey-action-cell">
+                        <button
+                          type="button"
+                          className="survey-delete-button"
+                          onClick={() => deleteSubmission(row)}
+                          disabled={deletingId === row.id}
+                          aria-label={`Hapus data ${row.respondent_name}`}
+                          title="Hapus data ini"
+                        >
+                          <Trash2 size={15} />
+                          {deletingId === row.id ? "Menghapus..." : "Hapus"}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
