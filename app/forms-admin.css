@@ -161,6 +161,98 @@
 .search-field input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--navy-deep); font-size: 16px; }
 .result-count { color: var(--muted); font-size: 13px; }
 
+/* Tabel survei: scroll mandiri, header dan dua kolom identitas tetap */
+.admin-survey-table-scroll {
+  position: relative;
+  max-height: min(68vh, 620px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--navy);
+  -webkit-overflow-scrolling: touch;
+}
+.tablewrap .survey-submissions-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 14px;
+}
+.survey-submissions-table th,
+.survey-submissions-table td {
+  box-sizing: border-box;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 11px 12px;
+  vertical-align: top;
+  text-align: left;
+}
+.survey-submissions-table th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--paper-2);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.survey-submissions-table td { background: var(--white); color: var(--text-soft); line-height: 1.5; }
+.survey-submissions-table tbody tr:hover td { background: var(--paper); }
+.survey-submissions-table th:nth-child(1),
+.survey-submissions-table td:nth-child(1) {
+  position: sticky;
+  left: 0;
+  width: 168px;
+  min-width: 168px;
+  max-width: 168px;
+}
+.survey-submissions-table th:nth-child(2),
+.survey-submissions-table td:nth-child(2) {
+  position: sticky;
+  left: 168px;
+  width: 190px;
+  min-width: 190px;
+  max-width: 190px;
+  box-shadow: 5px 0 8px -7px rgba(15, 35, 52, .65);
+}
+.survey-submissions-table th:nth-child(1),
+.survey-submissions-table th:nth-child(2) { z-index: 6; }
+.survey-submissions-table td:nth-child(1),
+.survey-submissions-table td:nth-child(2) { z-index: 2; }
+.survey-submissions-table th:nth-child(3), .survey-submissions-table td:nth-child(3) { min-width: 175px; }
+.survey-submissions-table th:nth-child(4), .survey-submissions-table td:nth-child(4),
+.survey-submissions-table th:nth-child(5), .survey-submissions-table td:nth-child(5) { min-width: 145px; }
+.survey-submissions-table th:nth-child(6), .survey-submissions-table td:nth-child(6) { min-width: 190px; }
+.survey-submissions-table th:nth-child(7), .survey-submissions-table td:nth-child(7),
+.survey-submissions-table th:nth-child(8), .survey-submissions-table td:nth-child(8),
+.survey-submissions-table th:nth-child(9), .survey-submissions-table td:nth-child(9) { min-width: 155px; }
+.survey-submissions-table th:nth-child(10), .survey-submissions-table td:nth-child(10) { min-width: 190px; }
+.survey-submissions-table th:nth-child(11), .survey-submissions-table td:nth-child(11) { min-width: 105px; }
+.survey-action-heading, .survey-action-cell { position: sticky; right: 0; z-index: 3; min-width: 105px; background: var(--paper-2); }
+.survey-action-cell { background: var(--white) !important; }
+.survey-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid #e6c4c1;
+  border-radius: 7px;
+  background: #fff8f7;
+  color: #a33e36;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.survey-delete-button:hover { background: #fbe9e7; }
+.survey-delete-button:disabled { opacity: .55; cursor: wait; }
+
 /* Tabel profesional: garis tipis, header terang, gulir horizontal bila perlu */
 .tablewrap, .parcel-admin-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-top: 2px solid var(--navy); border-bottom: 1px solid var(--line-strong); }
 .tablewrap table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px; }
