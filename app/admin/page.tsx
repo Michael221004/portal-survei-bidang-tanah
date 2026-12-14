@@ -224,15 +224,17 @@ export default function AdminPage() {
     setDeletingId(row.id);
     setMessage("");
     try {
-      const { data, error } = await supabase
-        .from("survey_submissions")
-        .delete()
-        .eq("id", row.id)
-        .select("id");
+      // Penghapusan dilakukan melalui RPC SECURITY DEFINER yang memverifikasi
+      // role admin di tabel public.user_roles. Tidak perlu memberi DELETE
+      // langsung ke role authenticated.
+      const { data, error } = await supabase.rpc(
+        "admin_delete_survey_submission",
+        { p_submission_id: row.id }
+      );
 
       if (error) throw error;
-      if (!data?.length) {
-        throw new Error("Data tidak terhapus. Periksa izin DELETE/RLS untuk akun administrator.");
+      if (data !== true) {
+        throw new Error("Data tidak terhapus. Pastikan akun memiliki role admin.");
       }
 
       setRows((current) => current.filter((item) => item.id !== row.id));
